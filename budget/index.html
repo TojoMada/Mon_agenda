@@ -31,7 +31,7 @@ body{color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip
 .col{max-width:760px;margin:0 auto}
 header{background:#0b6b4e;color:#fff;padding-top:max(16px,env(safe-area-inset-top,0px));padding-bottom:14px;position:sticky;top:0;z-index:5}
 .hrow{display:flex;align-items:center;gap:10px}
-h1{font:600 clamp(30px,8vw,40px)/1.05 Fredoka,system-ui,sans-serif;letter-spacing:-.02em;margin:0;flex:1}
+h1{font:600 clamp(26px,7vw,36px)/1.05 Fredoka,system-ui,sans-serif;letter-spacing:-.02em;margin:0;flex:1}
 .plus{width:48px;height:48px;border-radius:50%;border:0;background:#c8283a;color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 3px 0 #0003;flex:none}
 .mon{display:flex;align-items:center;gap:6px;margin-top:10px;background:#ffffff1f;border-radius:12px;padding:3px}
 .mon b{flex:1;text-align:center;font:600 19px Fredoka,sans-serif}
@@ -87,6 +87,16 @@ button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 .meta{font-size:14px;color:var(--mute)}
 .amt{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
 .amt.in{color:var(--green)}
+.amtc{text-align:right}
+.bal{font-size:13px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bal.neg{color:var(--red);font-weight:600}
+.sumbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.sumbar>div{background:#ffffff1f;border-radius:14px;padding:8px 12px;line-height:1.1}
+.sumbar span{display:block;font-size:14px;opacity:.95;margin-bottom:2px}
+.sumbar b{font:600 clamp(26px,8vw,34px) Fredoka,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.sumbar p{grid-column:1/-1;margin:0;font-size:14px;opacity:.95;text-align:center}
+.sumbar .left{background:#fff;color:#0b6b4e}
+.sumbar .left.neg{color:#c8283a}
 .tag{font-size:12px;background:var(--chip);border-radius:6px;padding:1px 6px;margin-left:4px;color:var(--mute);white-space:nowrap}
 .day{font:600 15px Fredoka,sans-serif;color:var(--mute);margin:10px 0 0}
 .empty{color:var(--mute);font-size:15px;padding:6px 0}
@@ -155,6 +165,7 @@ form.dlg{background:var(--bg);border-radius:22px 22px 0 0;padding:20px 20px calc
 <div class="hrow"><h1 id="vt">Mon budget</h1>
 <button class="plus" id="add" type="button" aria-label="Nouvelle opération"><svg width="22" height="22" viewBox="0 0 22 22" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M11 3v16M3 11h16"/></svg></button></div>
 <div class="mon"><button type="button" id="prev" aria-label="Mois précédent">‹</button><b id="month"></b><button type="button" id="next" aria-label="Mois suivant">›</button></div>
+<div class="sumbar" id="sumbar"></div>
 </div></header>
 
 <main class="pad"><div class="col">
@@ -342,14 +353,20 @@ function render(){
   document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+tab));
   document.querySelectorAll(".samp").forEach(s=>s.innerHTML=samples?'<div class="sample">Ce sont des <b>exemples</b> pour vous montrer l\'app. Ils disparaissent dès votre première opération.<div style="margin-top:10px"><button type="button" class="btn main clear">Effacer les exemples et commencer</button></div></div>':"");
   const ops=monthOps(cur);
+  {const i=sum(ops,"rev"),o=sum(ops,"dep"),r=i-o,mk0=mkey(today()),fut=cur>mk0,past=cur<mk0;const sal=ops.filter(x=>x.type==="rev"&&x.cat==="salaire").reduce((t,x)=>t+x.amount,0);
+   $("sumbar").innerHTML='<div><span>'+(sal===i&&i?"Mon salaire":"Mes revenus")+'</span><b>'+esc(eur0(i))+'</b></div><div class="left'+(r<0?" neg":"")+'"><span>'+(fut?"Il me restera":past?"Il m\'est resté":"Il me reste")+'</span><b>'+esc(eur0(r))+'</b></div><p>'+(fut?"Prévu en ":past?"Dépensé en ":"Dépensé en ")+MONTHS[+cur.slice(5,7)-1]+' : '+esc(eur0(o))+(i?" ("+Math.round(o/i*100)+" % de mes revenus)":"")+'</p>'}
   if(tab==="resume")renderResume(ops);
   if(tab==="ops")renderOps(ops);
   if(tab==="budgets")renderBudgets(ops);
   if(tab==="bilan")renderBilan();
 }
-function opRow(o){
+function balances(ops){
+  const a=ops.slice().sort((x,y)=>x.date.localeCompare(y.date)||(x.type===y.type?0:x.type==="rev"?-1:1)||((y.fixe?1:0)-(x.fixe?1:0))||String(x.id).localeCompare(String(y.id)));
+  const B={};let r=0;for(const o of a){r+=o.type==="rev"?o.amount:-o.amount;B[o.id]=r}return B;
+}
+function opRow(o,bal){
   const c=catOf(o.cat);
-  return '<div class="row" data-e="'+esc(o.id)+'">'+icon(o.cat,o.img,"",o.color)+'<div class="info"><b>'+esc(o.label)+(o.fixe?'<span class="tag">'+FREQ[o.every||1]+'</span>':"")+'</b><div class="meta">'+esc(c[0]+" · "+parse(o.date).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}))+'</div></div><div class="amt'+(o.type==="rev"?" in":"")+'">'+(o.type==="rev"?"+":"−")+esc(eur(o.amount))+'</div>'+editBtn(o.id)+'</div>';
+  return '<div class="row" data-e="'+esc(o.id)+'">'+icon(o.cat,o.img,"",o.color)+'<div class="info"><b>'+esc(o.label)+(o.fixe?'<span class="tag">'+FREQ[o.every||1]+'</span>':"")+'</b><div class="meta">'+esc(c[0]+" · "+parse(o.date).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}))+'</div></div><div class="amtc"><div class="amt'+(o.type==="rev"?" in":"")+'">'+(o.type==="rev"?"+":"−")+esc(eur(o.amount))+'</div>'+(typeof bal==="number"?'<div class="bal'+(bal<0?" neg":"")+'">reste '+esc(eur0(bal))+'</div>':"")+'</div>'+editBtn(o.id)+'</div>';
 }
 function renderResume(ops){
   const inc=sum(ops,"rev"),out=sum(ops,"dep"),left=inc-out,n=dim(cur),mk0=mkey(today());
@@ -367,15 +384,16 @@ function renderResume(ops){
   const g={};for(const o of ops)if(o.type==="dep"){const gn=catOf(o.cat)[2];(g[gn]=g[gn]||{t:0,c:{}}).t+=o.amount;g[gn].c[o.cat]=(g[gn].c[o.cat]||0)+o.amount}
   const top=Object.entries(g).sort((a,b)=>b[1].t-a[1].t),mx=top[0]?.[1].t||1;
   $("topcats").innerHTML=top.length?top.map(([gn,v])=>'<div class="cat"><div class="ct"><div class="info"><b>'+esc(gn)+'</b><div class="meta">'+esc(Object.entries(v.c).sort((a,b)=>b[1]-a[1]).map(([c,x])=>catOf(c)[0]+" "+eur0(x)).join(" · "))+'</div></div><span class="amt">'+esc(eur(v.t))+'</span></div><div class="track"><i style="width:'+(v.t/mx*100)+'%;background:'+GROUPS.find(x=>x[0]===gn)?.[1]+'"></i></div></div>').join(""):'<div class="empty">Aucune dépense ce mois-ci.</div>';
-  $("last").innerHTML=ops.length?ops.slice(0,6).map(opRow).join(""):'<div class="empty">Aucune opération. Tapez par exemple « courses 30 » plus haut.</div>';
+  const BAL=balances(ops);
+  $("last").innerHTML=ops.length?ops.slice(0,6).map(o=>opRow(o,BAL[o.id])).join(""):'<div class="empty">Aucune opération. Tapez par exemple « courses 30 » plus haut.</div>';
   if(!$("qi").value)$("hint").textContent=HINT;
 }
 function renderOps(ops){
   const q=$("q").value.trim().toLowerCase(),f=$("ft").value;
   const l=ops.filter(o=>(!q||(o.label+" "+catOf(o.cat)[0]).toLowerCase().includes(q))&&(!f||(f==="fixe"?o.fixe:o.type===f)));
   if(!l.length){$("oplist").innerHTML='<div class="empty">Aucune opération.</div>';return}
-  let h="",last="";
-  for(const o of l){if(o.date!==last){last=o.date;h+='<div class="day">'+esc(cap(parse(o.date).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})))+'</div>'}h+=opRow(o)}
+  let h="",last="";const BAL=balances(ops);
+  for(const o of l){if(o.date!==last){last=o.date;h+='<div class="day">'+esc(cap(parse(o.date).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})))+'</div>'}h+=opRow(o,BAL[o.id])}
   $("oplist").innerHTML=h+'<p class="small">Total : +'+esc(eur(sum(l,"rev")))+' / −'+esc(eur(sum(l,"dep")))+'</p>';
 }
 const COMMON=["salaire","aides","loyer","electricite","gaz","eau","internet","telephone","numerique","abonnements","assur_auto","assur_hab","assur_sante","credit","envoi","epargne"];
@@ -496,7 +514,7 @@ function handleVoice(t){
   if(isNaN(p.amount)||p.amount<=0){$("qi").value=t;hint();const m="Je n'ai pas entendu de montant. Dites par exemple : électricité 85 euros.";toast(m,false);speak(m);return}
   addOp(p,p.every);if(!p.every){const id=S.entries[S.entries.length-1]?.id;lastDel={added:id}}else lastDel=null;
   $("qi").value="";hint();
-  const m="C'est noté : "+(p.type==="rev"?"revenu de ":"dépense de ")+sayEur(p.amount)+", "+catOf(p.cat)[0]+(p.every?", "+FREQ[p.every]:"")+".";
+  const m="C'est noté : "+(p.type==="rev"?"revenu de ":"dépense de ")+sayEur(p.amount)+", "+catOf(p.cat)[0]+(p.every?", "+FREQ[p.every]:"")+". Il vous reste "+sayEur(Math.round((sum(monthOps(cur),"rev")-sum(monthOps(cur),"dep"))/100)*100)+" ce mois-ci.";
   toast(m,!p.every);speak(m);
 }
 $("mic").onclick=()=>{
@@ -514,7 +532,7 @@ $("qa").addEventListener("submit",e=>{
   e.preventDefault();const v=$("qi").value.trim();if(!v)return;
   const p=parseQ(v);if(isNaN(p.amount)||p.amount<=0){hint();return}
   addOp(p,p.every);$("qi").value="";$("qi").blur();hint();
-  toast((p.type==="rev"?"Revenu":"Dépense")+" ajouté"+(p.type==="rev"?"":"e")+" : "+eur(p.amount),false);
+  {const o=monthOps(cur),r=sum(o,"rev")-sum(o,"dep");toast((p.type==="rev"?"Revenu":"Dépense")+" ajouté"+(p.type==="rev"?"":"e")+" : "+eur(p.amount)+" · il reste "+eur0(r),false)}
 });
 $("add").onclick=()=>openDlg(null);
 $("prev").onclick=()=>{cur=shift(cur,-1);render()};
