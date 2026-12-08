@@ -78,6 +78,10 @@ button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 .ic.big{width:56px;height:56px;border-radius:14px}
 .imgrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .imgrow label.btn{display:inline-flex;align-items:center}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:40px;height:40px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0;box-shadow:inset 0 0 0 2px #ffffff66}
+.sw button.on{border-color:var(--ink)}
+.sw .auto{background:var(--chip);color:var(--ink);font-size:12px;font-weight:700;width:auto;padding:0 12px;border-radius:20px}
 .info{flex:1}
 .info b{display:block;font-weight:600;overflow-wrap:anywhere}
 .meta{font-size:14px;color:var(--mute)}
@@ -203,6 +207,7 @@ form.dlg{background:var(--bg);border-radius:22px 22px 0 0;padding:20px 20px calc
 <div class="f"><label for="i-l">Libellé</label><input id="i-l" maxlength="80" placeholder="Courses au supermarché"></div>
 <div class="f"><label for="i-c">Catégorie</label><select id="i-c"></select></div>
 <div class="f"><span style="font-weight:600;font-size:14px">Image (facultatif)</span><div class="imgrow"><span id="i-prev"></span><label class="btn" for="i-img">Choisir une image</label><input type="file" id="i-img" accept="image/*" hidden><button type="button" class="btn" id="i-noimg">Retirer</button></div><span class="small" style="margin:0">Une photo ou une capture du logo de votre fournisseur, par exemple.</span></div>
+<div class="f"><span style="font-weight:600;font-size:14px">Couleur</span><div class="sw" id="i-sw"></div></div>
 <div class="f"><label for="i-r">Répétition</label><select id="i-r"><option value="0">Une seule fois</option><option value="1">Chaque mois</option><option value="2">Tous les 2 mois</option><option value="3">Tous les 3 mois (trimestre)</option><option value="6">Tous les 6 mois</option><option value="12">Chaque année</option></select></div>
 <div class="dacts"><button class="btn del" id="del" type="button">Supprimer</button><button class="btn" id="cancel" type="button">Annuler</button><button class="btn main" type="submit">Enregistrer</button></div>
 </form></div>
@@ -269,7 +274,9 @@ const svgI=n=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(ICO[n]||I
 const okImg=u=>typeof u==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
 const PEN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>';
 const editBtn=id=>'<button type="button" class="edit" data-e="'+esc(id)+'" aria-label="Modifier">'+PEN+'</button>';
-const icon=(cat,img,extra)=>'<span class="ic'+(extra||"")+'" style="background:'+catOf(cat)[1]+'">'+(okImg(img)?'<img src="'+img+'" alt="">':svgI(CICO[cat]))+'</span>';
+const okCol=c=>typeof c==="string"&&/^#[0-9a-f]{6}$/i.test(c);
+const SW=["#0b6b4e","#2f8f3a","#0b7fa6","#1b3a9e","#5a4fcf","#7a3db8","#b8336a","#c8283a","#d4570f","#c46a00","#8a6d00","#33658a","#4d4d4d","#000000"];
+const icon=(cat,img,extra,col)=>'<span class="ic'+(extra||"")+'" style="background:'+(okCol(col)?col:catOf(cat)[1])+'">'+(okImg(img)?'<img src="'+img+'" alt="">':svgI(CICO[cat]))+'</span>';
 const FREQ={0:"une seule fois",1:"chaque mois",2:"tous les 2 mois",3:"tous les 3 mois",6:"tous les 6 mois",12:"chaque année"};
 const mdiff=(a,b)=>{const x=parse(a),y=parse(b);return (y.getFullYear()-x.getFullYear())*12+y.getMonth()-x.getMonth()};
 const FKW=[[12,/\s(?:(?:chaque|tous les|toutes les|par)\s+(?:ans?|ann[ée]es?)|annuel(?:le)?|annuellement)(?=\s)/i],[6,/\s(?:tous les 6 mois|semestriel(?:le)?|par semestre)(?=\s)/i],[3,/\s(?:tous les 3 mois|trimestriel(?:le)?|par trimestre|chaque trimestre)(?=\s)/i],[2,/\s(?:tous les 2 mois|tous les deux mois|bimestriel(?:le)?)(?=\s)/i],[1,/\s(?:chaque mois|tous les mois|par mois|mensuel(?:le)?|mensuellement|toujours|r[ée]gulier)(?=\s)/i]];
@@ -342,7 +349,7 @@ function render(){
 }
 function opRow(o){
   const c=catOf(o.cat);
-  return '<div class="row" data-e="'+esc(o.id)+'">'+icon(o.cat,o.img)+'<div class="info"><b>'+esc(o.label)+(o.fixe?'<span class="tag">'+FREQ[o.every||1]+'</span>':"")+'</b><div class="meta">'+esc(c[0]+" · "+parse(o.date).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}))+'</div></div><div class="amt'+(o.type==="rev"?" in":"")+'">'+(o.type==="rev"?"+":"−")+esc(eur(o.amount))+'</div>'+editBtn(o.id)+'</div>';
+  return '<div class="row" data-e="'+esc(o.id)+'">'+icon(o.cat,o.img,"",o.color)+'<div class="info"><b>'+esc(o.label)+(o.fixe?'<span class="tag">'+FREQ[o.every||1]+'</span>':"")+'</b><div class="meta">'+esc(c[0]+" · "+parse(o.date).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}))+'</div></div><div class="amt'+(o.type==="rev"?" in":"")+'">'+(o.type==="rev"?"+":"−")+esc(eur(o.amount))+'</div>'+editBtn(o.id)+'</div>';
 }
 function renderResume(ops){
   const inc=sum(ops,"rev"),out=sum(ops,"dep"),left=inc-out,n=dim(cur),mk0=mkey(today());
@@ -377,7 +384,7 @@ const autoFx=(d,c)=>d.fixed.find(f=>f.auto&&!f.custom&&f.cat===c&&activeF(f));
 function renderBudgets(ops){
   const d=D(),by={};for(const o of ops)if(o.type==="dep")by[o.cat]=(by[o.cat]||0)+o.amount;
   const money=v=>v?String(v/100).replace(".",","):"";
-  $("fxlist").innerHTML=COMMON.map(c=>{const f=autoFx(d,c);return '<div class="ct cat">'+icon(c,f?.img)+'<div class="info"'+(f?' data-e="f:'+esc(f.id)+'" style="cursor:pointer"':"")+'><b>'+esc(catOf(c)[0])+'</b><div class="meta">'+(REV.includes(c)?"Revenu":"Dépense")+(f?" · le "+(f.day||1)+" du mois":"")+'</div></div><input class="bud" inputmode="decimal" data-fx="'+c+'" value="'+money(f?.amount)+'" placeholder="—" aria-label="'+esc(catOf(c)[0])+' chaque mois">'+(f?editBtn("f:"+f.id):'<button type="button" class="edit" data-need="'+c+'" aria-label="Modifier">'+PEN+'</button>')+'</div>'}).join("")+d.fixed.filter(f=>f.custom&&activeF(f)).map(f=>'<div class="ct cat">'+icon(f.cat,f.img)+'<div class="info" data-e="f:'+esc(f.id)+'" style="cursor:pointer"><b>'+esc(f.label)+'</b><div class="meta">'+esc(catOf(f.cat)[0]+" · "+FREQ[f.every||1])+' · <button type="button" class="lnk" data-rm="'+esc(f.id)+'">Retirer</button></div></div><input class="bud" inputmode="decimal" data-fid="'+esc(f.id)+'" value="'+money(f.amount)+'" aria-label="'+esc(f.label)+' chaque mois">'+editBtn("f:"+f.id)+'</div>').join("");
+  $("fxlist").innerHTML=COMMON.map(c=>{const f=autoFx(d,c);return '<div class="ct cat">'+icon(c,f?.img,"",f?.color)+'<div class="info"'+(f?' data-e="f:'+esc(f.id)+'" style="cursor:pointer"':"")+'><b>'+esc(catOf(c)[0])+'</b><div class="meta">'+(REV.includes(c)?"Revenu":"Dépense")+(f?" · le "+(f.day||1)+" du mois":"")+'</div></div><input class="bud" inputmode="decimal" data-fx="'+c+'" value="'+money(f?.amount)+'" placeholder="—" aria-label="'+esc(catOf(c)[0])+' chaque mois">'+(f?editBtn("f:"+f.id):'<button type="button" class="edit" data-need="'+c+'" aria-label="Modifier">'+PEN+'</button>')+'</div>'}).join("")+d.fixed.filter(f=>f.custom&&activeF(f)).map(f=>'<div class="ct cat">'+icon(f.cat,f.img,"",f.color)+'<div class="info" data-e="f:'+esc(f.id)+'" style="cursor:pointer"><b>'+esc(f.label)+'</b><div class="meta">'+esc(catOf(f.cat)[0]+" · "+FREQ[f.every||1])+' · <button type="button" class="lnk" data-rm="'+esc(f.id)+'">Retirer</button></div></div><input class="bud" inputmode="decimal" data-fid="'+esc(f.id)+'" value="'+money(f.amount)+'" aria-label="'+esc(f.label)+' chaque mois">'+editBtn("f:"+f.id)+'</div>').join("");
   const others=d.fixed.filter(f=>!f.auto&&f.from<=cur&&!(f.to&&f.to<=cur));
   $("fixed").innerHTML=others.length?others.map(f=>opRow({...f,id:"f:"+f.id,fixe:true,date:cur+"-"+pad(Math.min(f.day||1,dim(cur)))})).join(""):'<div class="empty">Aucune autre charge fixe.</div>';
   $("cats").innerHTML=GROUPS.map(([gn,col,l])=>{
@@ -405,13 +412,15 @@ function renderBilan(){
 function commit(){if(samples){samples=false;S={started:true,entries:[],fixed:[],budgets:{}}}}
 function addOp(o,repeat){
   commit();
-  if(repeat){S.fixed.push({id:newId(),img:o.img,type:o.type,amount:o.amount,label:o.label,cat:o.cat,day:parse(o.date).getDate(),from:o.date.slice(0,7),every:+repeat})}
+  if(repeat){S.fixed.push({id:newId(),img:o.img,color:o.color,type:o.type,amount:o.amount,label:o.label,cat:o.cat,day:parse(o.date).getDate(),from:o.date.slice(0,7),every:+repeat})}
   else S.entries.push({...o,id:newId()});
   save();render();
 }
 function setTy(t){ftype=t;document.querySelectorAll("#ty button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));const c=$("i-c").value;$("i-c").innerHTML=(t==="rev"?RGROUPS:GROUPS).map(([g,,l])=>'<optgroup label="'+g+'">'+l.map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join("")+'</optgroup>').join("");if((t==="rev"?REV:DEP).includes(c))$("i-c").value=c}
-let dlgImg=null;
-const showPrev=()=>{$("i-prev").innerHTML=icon($("i-c").value,dlgImg," big");$("i-noimg").style.display=dlgImg?"":"none"};
+let dlgImg=null,dlgCol=null;
+const drawSw=()=>{$("i-sw").innerHTML='<button type="button" class="auto'+(dlgCol?"":" on")+'" data-col="">Auto</button>'+SW.map(c=>'<button type="button" data-col="'+c+'" style="background:'+c+'" class="'+(dlgCol===c?"on":"")+'" aria-label="Couleur '+c+'"></button>').join("")};
+$("i-sw").addEventListener("click",e=>{const b=e.target.closest("[data-col]");if(!b)return;dlgCol=b.dataset.col||null;drawSw();showPrev()});
+const showPrev=()=>{$("i-prev").innerHTML=icon($("i-c").value,dlgImg," big",dlgCol);$("i-noimg").style.display=dlgImg?"":"none"};
 $("i-img").addEventListener("change",async()=>{
   const file=$("i-img").files[0];if(!file)return;
   try{const url=URL.createObjectURL(file);const im=new Image();await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;im.src=url});
@@ -426,12 +435,12 @@ function openDlg(o){
   editing=o&&!samples?o:null;
   $("ftitle").textContent=editing?"Modifier":"Nouvelle opération";
   setTy(o?.type||"dep");$("i-c").value=o?.cat||"courses";
-  dlgImg=okImg(o?.img)?o.img:null;
+  dlgImg=okImg(o?.img)?o.img:null;dlgCol=okCol(o?.color)?o.color:null;drawSw();
   $("i-a").value=o?String(o.amount/100).replace(".",","):"";$("i-l").value=o?.label||"";
   $("i-d").value=o?.date||(cur===mkey(today())?key(today()):cur+"-01");
   $("i-r").value=o?.fixe?String(o.every||1):"0";$("i-r").disabled=!!editing&&!o.fixe;
   $("del").style.display=editing?"":"none";
-  showPrev();
+  showPrev();$("toast").classList.remove("open");
   $("ov").classList.add("open");if(!o)$("i-a").focus();
 }
 const closeDlg=()=>$("ov").classList.remove("open");
@@ -439,9 +448,9 @@ $("ty").addEventListener("click",e=>{const b=e.target.closest("button");if(b)set
 $("form").addEventListener("submit",e=>{
   e.preventDefault();
   const a=cents($("i-a").value);if(!(a>0)){$("i-a").focus();toast("Indiquez un montant",false);return}
-  const o={type:ftype,amount:a,label:$("i-l").value.trim()||CATS[$("i-c").value][0],cat:$("i-c").value,date:$("i-d").value||key(today()),img:dlgImg||undefined};
+  const o={type:ftype,amount:a,label:$("i-l").value.trim()||CATS[$("i-c").value][0],cat:$("i-c").value,date:$("i-d").value||key(today()),img:dlgImg||undefined,color:dlgCol||undefined};
   if(editing){
-    if(editing.fixe){const f=S.fixed.find(x=>x.id===editing.fid);if(f)Object.assign(f,{img:o.img,type:o.type,amount:o.amount,label:o.label,cat:o.cat,day:parse(o.date).getDate(),every:Math.max(1,+$("i-r").value)})}
+    if(editing.fixe){const f=S.fixed.find(x=>x.id===editing.fid);if(f)Object.assign(f,{img:o.img,color:o.color,type:o.type,amount:o.amount,label:o.label,cat:o.cat,day:parse(o.date).getDate(),every:Math.max(1,+$("i-r").value)})}
     else{const i=S.entries.findIndex(x=>x.id===editing.id);if(i>=0)S.entries[i]={...S.entries[i],...o}}
     save();render();
   }else addOp(o,+$("i-r").value);
