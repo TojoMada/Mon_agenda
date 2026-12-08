@@ -81,6 +81,14 @@ button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 .track i{display:block;height:100%;border-radius:5px}
 .bud{width:96px;min-height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px;background:var(--paper);text-align:right;font-variant-numeric:tabular-nums}
 .small{font-size:14px;color:var(--mute);margin:6px 0 0}
+details.grp{border-top:1px solid var(--line)}
+details.grp:first-child{border-top:0}
+details.grp summary{display:flex;align-items:center;gap:10px;min-height:56px;cursor:pointer;list-style:none}
+details.grp summary::-webkit-details-marker{display:none}
+details.grp summary b{flex:1}
+details.grp summary::after{content:"›";font-size:22px;color:var(--mute);transition:transform .2s}
+details.grp[open] summary::after{transform:rotate(90deg)}
+.sub{padding:8px 0 8px 46px;border-top:1px dashed var(--line)}
 .tools{display:flex;gap:10px;flex-wrap:wrap}
 .tools input,.tools select{min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--paper)}
 .tools input{flex:2 1 12em}
@@ -144,8 +152,9 @@ form.dlg{background:var(--bg);border-radius:22px 22px 0 0;padding:20px 20px calc
 </section>
 
 <section class="view" id="v-budgets">
-<div class="card"><h2>Budget par catégorie</h2><p class="small" style="margin:0 0 6px">Touchez un montant pour fixer votre limite chaque mois.</p><div id="cats"></div><p class="small" id="unalloc"></p></div>
-<div class="card"><h2>Charges fixes, chaque mois</h2><div id="fixed"></div><p class="small">Loyer, abonnements, salaire… Ajoutez-les une fois avec « Répéter chaque mois » : ils reviennent tout seuls.</p></div>
+<div class="samp"></div>
+<div class="card"><h2>Chaque mois</h2><p class="small" style="margin:0 0 6px">Tapez le montant de ce qui revient tous les mois. Laissez vide ce qui ne vous concerne pas.</p><div id="fxlist"></div><h2 style="margin-top:14px;font-size:18px">Autres charges fixes</h2><div id="fixed"></div><p class="small">Pour en ajouter une : bouton + en haut, puis « Répéter chaque mois ».</p></div>
+<div class="card"><h2>Limites par catégorie</h2><p class="small" style="margin:0 0 6px">Ce que vous dépensez, poste par poste. Tapez une limite pour être prévenu quand vous la dépassez.</p><div id="cats"></div><p class="small" id="unalloc"></p></div>
 </section>
 
 <section class="view" id="v-bilan">
@@ -177,18 +186,29 @@ form.dlg{background:var(--bg);border-radius:22px 22px 0 0;padding:20px 20px calc
 
 <script>
 {
-const CATS={
- logement:["Logement","#0b6b4e"],courses:["Courses","#c46a00"],transport:["Transport","#0b7fa6"],factures:["Factures","#5a4fcf"],
- sante:["Santé","#c8283a"],loisirs:["Loisirs","#b8336a"],resto:["Restaurants","#d4570f"],shopping:["Shopping","#7a3db8"],
- famille:["Famille","#2f8f3a"],epargne:["Épargne","#33658a"],autre:["Autre","#6b7a74"],
- salaire:["Salaire","#0b6b4e"],aides:["Aides","#2f8f3a"],autrerev:["Autre revenu","#33658a"]};
-const DEP=["logement","courses","transport","factures","sante","loisirs","resto","shopping","famille","epargne","autre"],REV=["salaire","aides","autrerev"];
-const KW=[["salaire",/salaire|paie|paye\b/],["aides",/caf|aide|allocation|kindergeld|bourse/],["autrerev",/rembours|vente|cadeau re[çc]u|prime/],
- ["logement",/loyer|miete|charges|électricit|electricit|eau\b|gaz/],["factures",/facture|internet|t[ée]l[ée]phone|forfait|abonnement|netflix|spotify|assurance|handy/],
- ["courses",/courses|supermarch|lidl|aldi|rewe|edeka|carrefour|march[ée]|boulang|épicerie|epicerie/],["transport",/essence|carburant|bus|train|metro|métro|ticket|bahn|taxi|uber|parking|voiture/],
- ["sante",/pharma|m[ée]decin|docteur|dentiste|apotheke|sant[ée]/],["resto",/resto|restaurant|caf[ée]\b|kebab|pizza|mcdo|d[ée]jeuner|d[îi]ner/],
- ["loisirs",/cin[ée]ma|sortie|sport|jeu|concert|livre|vacances|voyage/],["shopping",/v[êe]tement|chaussure|amazon|shopping|zara|h&m/],
- ["famille",/enfant|b[ée]b[ée]|[ée]cole|cr[èe]che|famille|cadeau/],["epargne",/[ée]pargne|livret|sparen/]];
+const GROUPS=[
+ ["Logement","#0b6b4e",[["loyer","Loyer"],["electricite","Électricité"],["gaz","Gaz, chauffage"],["eau","Eau"],["logement","Autre logement"]]],
+ ["Factures","#5a4fcf",[["internet","Internet"],["telephone","Téléphone"],["abonnements","Abonnements (TV, streaming…)"],["factures","Autre facture"]]],
+ ["Assurances","#33658a",[["assur_auto","Assurance voiture"],["assur_hab","Assurance habitation"],["assur_sante","Assurance santé, mutuelle"],["assurance","Autre assurance"]]],
+ ["Transport","#0b7fa6",[["essence","Essence"],["transport","Bus, train, taxi"],["entretien_auto","Entretien voiture"],["parking","Parking, péage"]]],
+ ["Vie quotidienne","#c46a00",[["courses","Courses"],["resto","Restaurants, cafés"],["sante","Santé, pharmacie"],["shopping","Vêtements, shopping"],["maison","Maison, bricolage"]]],
+ ["Famille","#2f8f3a",[["enfants","Enfants, école"],["envoi","Envoi à la famille"],["cadeaux","Cadeaux"],["famille","Autre famille"]]],
+ ["Loisirs","#b8336a",[["loisirs","Sorties, sport"],["vacances","Vacances, voyages"]]],
+ ["Finances","#7a3db8",[["epargne","Épargne"],["credit","Crédit, prêt"],["impots","Impôts, taxes"],["banque","Frais bancaires"]]],
+ ["Autre","#6b7a74",[["autre","Autre dépense"]]]];
+const RGROUPS=[["Revenus","#0b6b4e",[["salaire","Salaire"],["prime","Prime, heures sup."],["aides","Aides, allocations"],["autrerev","Autre revenu"]]]];
+const CATS={};for(const [g,col,l] of GROUPS.concat(RGROUPS))for(const [k,n] of l)CATS[k]=[n,col,g];
+const DEP=GROUPS.flatMap(g=>g[2].map(x=>x[0])),REV=RGROUPS[0][2].map(x=>x[0]);
+const KW=[["prime",/\bprime|heures? sup/],["salaire",/salaire|paie|paye\b|lohn|gehalt/],["aides",/\bcaf\b|aide|allocation|kindergeld|bourse|ch[ôo]mage/],["autrerev",/rembours|vente|cadeau re[çc]u/],
+ ["loyer",/loyer|miete/],["electricite",/[ée]lectricit|strom|\bedf\b/],["gaz",/\bgaz\b|chauffage|heizung|fioul/],["eau",/\beau\b|wasser/],
+ ["assur_auto",/assurance (de |de la )?(voiture|auto|moto)|kfz/],["assur_hab",/assurance (habitation|maison|logement|appart)|hausrat/],["assur_sante",/mutuelle|assurance sant[ée]|krankenkasse|krankenversicherung/],["assurance",/assurance|versicherung/],
+ ["internet",/internet|\bbox\b|wifi|fibre/],["telephone",/t[ée]l[ée]phone|portable|forfait|handy|mobile/],["abonnements",/netflix|spotify|disney|canal|deezer|amazon prime|abonnement|\btv\b/],["factures",/facture|rechnung/],
+ ["essence",/essence|carburant|diesel|tanken|gasoil/],["parking",/parking|p[ée]age/],["entretien_auto",/garage|r[ée]paration|pneu|vidange|contr[ôo]le technique|t[üu]v|lavage/],["transport",/\bbus\b|train|m[ée]tro|ticket|bahn|taxi|uber|navigo|tram/],
+ ["courses",/courses|supermarch|lidl|aldi|rewe|edeka|carrefour|leclerc|auchan|netto|penny|march[ée]|boulang|[ée]picerie/],["resto",/resto|restaurant|caf[ée]\b|kebab|pizza|mcdo|burger|d[ée]jeuner|d[îi]ner/],
+ ["sante",/pharma|m[ée]decin|docteur|dentiste|apotheke|lunettes|h[ôo]pital/],["shopping",/v[êe]tement|chaussure|amazon|zara|h&m|primark|shopping|habits/],["maison",/ikea|bricolage|meuble|[ée]lectrom[ée]nager|baumarkt/],
+ ["envoi",/envoi|western union|transfert|\bria\b|remitly|mandat|taptap|wave/],["enfants",/enfant|b[ée]b[ée]|[ée]cole|cr[èe]che|kita|cantine|couches/],["cadeaux",/cadeau|anniversaire/],["famille",/famille/],
+ ["vacances",/vacances|voyage|h[ôo]tel|avion|billet/],["loisirs",/cin[ée]ma|sortie|sport|salle|fitness|concert|livre|jeu/],
+ ["epargne",/[ée]pargne|livret|sparen/],["credit",/cr[ée]dit|pr[êe]t\b|kredit/],["impots",/imp[ôo]t|taxe|steuer|rundfunk/],["banque",/frais bancaires|banque|agios|bankgeb/]];
 const MONTHS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 const VT={resume:"Mon budget",ops:"Opérations",budgets:"Budgets",bilan:"Bilan"};
 const LS="mon-budget-v1";
@@ -211,24 +231,21 @@ const catOf=c=>CATS[c]||CATS.autre;
 const newId=()=>"o"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 let S={entries:[],fixed:[],budgets:{}},samples=true,cur=mkey(today()),tab="resume",editing=null,ftype="dep",lastDel=null,tmr=null;
-try{const s=JSON.parse(localStorage.getItem(LS)||"null");if(s&&(s.entries?.length||s.fixed?.length||Object.keys(s.budgets||{}).length)){S={entries:s.entries||[],fixed:s.fixed||[],budgets:s.budgets||{}};samples=false}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(LS)||"null");if(s&&(s.started||s.entries?.length||s.fixed?.length||Object.keys(s.budgets||{}).length)){S={started:true,entries:s.entries||[],fixed:s.fixed||[],budgets:s.budgets||{}};samples=false}}catch(e){}
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast("Impossible d'enregistrer sur ce téléphone",false)}};
 
 function sampleData(){
   const m0=mkey(today()),E=[],t=today().getDate();
   const add=(mk,d,type,a,l,c)=>{if(mk===m0&&d>t)return;E.push({id:"s"+E.length,type,amount:a,label:l,cat:c,date:mk+"-"+pad(Math.min(d,dim(mk)))})};
   [shift(m0,-2),shift(m0,-1),m0].forEach((mk,i)=>{
-    add(mk,3,"dep",8240+i*310,"Lidl","courses");add(mk,6,"dep",3500,"Essence","transport");add(mk,9,"dep",2450+i*500,"Pizzeria","resto");
+    add(mk,3,"dep",8240+i*310,"Lidl","courses");add(mk,6,"dep",6000,"Essence","essence");add(mk,9,"dep",2450+i*500,"Pizzeria","resto");
     add(mk,11,"dep",5290,"Courses de la semaine","courses");add(mk,14,"dep",1890,"Pharmacie","sante");add(mk,17,"dep",4990,"Chaussures","shopping");
-    add(mk,20,"dep",6120,"Rewe","courses");add(mk,23,"dep",3000,"Cinéma et sortie","loisirs");add(mk,27,"dep",2200,"Cadeau anniversaire","famille");
+    add(mk,20,"dep",6120,"Rewe","courses");add(mk,23,"dep",3000,"Cinéma","loisirs");add(mk,25,"dep",10000,"Envoi à la famille","envoi");
   });
-  return {entries:E,fixed:[
-    {id:"f1",type:"rev",amount:185000,label:"Salaire",cat:"salaire",day:1,from:shift(m0,-2)},
-    {id:"f2",type:"dep",amount:65000,label:"Loyer",cat:"logement",day:2,from:shift(m0,-2)},
-    {id:"f3",type:"dep",amount:3999,label:"Internet et téléphone",cat:"factures",day:5,from:shift(m0,-2)},
-    {id:"f4",type:"dep",amount:1299,label:"Netflix",cat:"factures",day:12,from:shift(m0,-2)},
-    {id:"f5",type:"dep",amount:10000,label:"Épargne",cat:"epargne",day:3,from:shift(m0,-2)}],
-   budgets:{courses:30000,resto:8000,loisirs:8000,shopping:8000,transport:10000,sante:4000}};
+  const F=(id,type,a,cat,day)=>({id,type,amount:a,label:CATS[cat][0],cat,day,from:shift(m0,-2),auto:true});
+  return {entries:E,fixed:[F("f1","rev",185000,"salaire",1),F("f2","dep",65000,"loyer",2),F("f3","dep",8500,"electricite",5),F("f4","dep",6200,"assur_auto",5),
+    F("f5","dep",2999,"internet",6),F("f6","dep",1500,"telephone",6),F("f7","dep",1299,"abonnements",12),F("f8","dep",10000,"epargne",3)],
+   budgets:{courses:30000,resto:8000,loisirs:6000,shopping:8000,essence:8000,sante:4000,envoi:10000}};
 }
 const D=()=>samples?sampleData():S;
 function monthOps(mk){
@@ -270,7 +287,7 @@ function render(){
   $("month").textContent=mname(cur);$("vt").textContent=VT[tab];
   document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.v===tab));
   document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+tab));
-  document.querySelectorAll(".samp").forEach(s=>s.innerHTML=samples?'<div class="sample">Ce sont des exemples pour vous montrer l\'app. Ils disparaîtront dès que vous ajouterez votre première opération.</div>':"");
+  document.querySelectorAll(".samp").forEach(s=>s.innerHTML=samples?'<div class="sample">Ce sont des <b>exemples</b> pour vous montrer l\'app. Ils disparaissent dès votre première opération.<div style="margin-top:10px"><button type="button" class="btn main clear">Effacer les exemples et commencer</button></div></div>':"");
   const ops=monthOps(cur);
   if(tab==="resume")renderResume(ops);
   if(tab==="ops")renderOps(ops);
@@ -294,9 +311,9 @@ function renderResume(ops){
   $("hero").style.background=bg+" linear-gradient(135deg,#ffffff1c,#0000 60%)";
   $("hero").innerHTML='<div class="k">'+esc(k)+'</div><div class="big">'+esc(eur0(state==="past"?Math.abs(left):left))+'</div><p>'+esc(p)+'</p><div class="meter" aria-label="'+Math.round(share*100)+' % des revenus dépensés"><i style="width:'+Math.min(100,share*100)+'%"></i>'+(state==="now"?'<s style="left:'+elapsed*100+'%"></s>':"")+'</div><div class="hl"><span>'+Math.round(share*100)+' % des revenus dépensés</span>'+(state==="now"?'<span>Trait : jour '+dayN+' sur '+n+'</span>':"")+'</div>';
   $("trio").innerHTML='<div><b>'+esc(eur0(inc))+'</b><span>Revenus</span></div><div><b>'+esc(eur0(out))+'</b><span>Dépenses</span></div><div><b>'+esc(eur0(ops.filter(o=>o.fixe&&o.type==="dep").reduce((s,o)=>s+o.amount,0)))+'</b><span>dont fixes</span></div>';
-  const by={};for(const o of ops)if(o.type==="dep")by[o.cat]=(by[o.cat]||0)+o.amount;
-  const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5),mx=top[0]?.[1]||1;
-  $("topcats").innerHTML=top.length?top.map(([c,v])=>'<div class="cat"><div class="ct"><div class="info"><b>'+esc(catOf(c)[0])+'</b></div><span class="amt">'+esc(eur(v))+'</span></div><div class="track"><i style="width:'+(v/mx*100)+'%;background:'+catOf(c)[1]+'"></i></div></div>').join(""):'<div class="empty">Aucune dépense ce mois-ci.</div>';
+  const g={};for(const o of ops)if(o.type==="dep"){const gn=catOf(o.cat)[2];(g[gn]=g[gn]||{t:0,c:{}}).t+=o.amount;g[gn].c[o.cat]=(g[gn].c[o.cat]||0)+o.amount}
+  const top=Object.entries(g).sort((a,b)=>b[1].t-a[1].t),mx=top[0]?.[1].t||1;
+  $("topcats").innerHTML=top.length?top.map(([gn,v])=>'<div class="cat"><div class="ct"><div class="info"><b>'+esc(gn)+'</b><div class="meta">'+esc(Object.entries(v.c).sort((a,b)=>b[1]-a[1]).map(([c,x])=>catOf(c)[0]+" "+eur0(x)).join(" · "))+'</div></div><span class="amt">'+esc(eur(v.t))+'</span></div><div class="track"><i style="width:'+(v.t/mx*100)+'%;background:'+GROUPS.find(x=>x[0]===gn)?.[1]+'"></i></div></div>').join(""):'<div class="empty">Aucune dépense ce mois-ci.</div>';
   $("last").innerHTML=ops.length?ops.slice(0,6).map(opRow).join(""):'<div class="empty">Aucune opération. Tapez par exemple « courses 30 » plus haut.</div>';
   if(!$("qi").value)$("hint").textContent=HINT;
 }
@@ -308,16 +325,24 @@ function renderOps(ops){
   for(const o of l){if(o.date!==last){last=o.date;h+='<div class="day">'+esc(cap(parse(o.date).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})))+'</div>'}h+=opRow(o)}
   $("oplist").innerHTML=h+'<p class="small">Total : +'+esc(eur(sum(l,"rev")))+' / −'+esc(eur(sum(l,"dep")))+'</p>';
 }
+const COMMON=["salaire","aides","loyer","electricite","gaz","eau","internet","telephone","abonnements","assur_auto","assur_hab","assur_sante","credit","envoi","epargne"];
+const autoFx=(d,c)=>d.fixed.find(f=>f.auto&&f.cat===c&&!(f.to&&f.to<=cur)&&f.from<=cur);
 function renderBudgets(ops){
   const d=D(),by={};for(const o of ops)if(o.type==="dep")by[o.cat]=(by[o.cat]||0)+o.amount;
-  $("cats").innerHTML=DEP.map(c=>{
-    const b=d.budgets[c]||0,s=by[c]||0,pct=b?s/b:0,col=b&&pct>1?"var(--red)":b&&pct>.85?"#c46a00":catOf(c)[1];
-    const msg=b?(s>b?"Dépassé de "+eur(s-b):"Reste "+eur(b-s)):(s?eur(s)+" dépensés, pas de limite":"Pas de limite");
-    return '<div class="cat"><div class="ct"><span class="ic" style="background:'+catOf(c)[1]+'">'+esc(catOf(c)[0].charAt(0))+'</span><div class="info"><b>'+esc(catOf(c)[0])+'</b><div class="meta"'+(b&&s>b?' style="color:var(--red)"':"")+'>'+esc(msg)+'</div></div><input class="bud" inputmode="decimal" data-b="'+c+'" value="'+(b?String(b/100).replace(".",","):"")+'" placeholder="—" aria-label="Budget '+esc(catOf(c)[0])+'"></div>'+(b?'<div class="track"><i style="width:'+Math.min(100,pct*100)+'%;background:'+col+'"></i></div>':"")+'</div>';
+  const money=v=>v?String(v/100).replace(".",","):"";
+  $("fxlist").innerHTML=COMMON.map(c=>{const f=autoFx(d,c);return '<div class="ct cat"><span class="ic" style="background:'+catOf(c)[1]+'">'+esc(catOf(c)[0].charAt(0))+'</span><div class="info"><b>'+esc(catOf(c)[0])+'</b><div class="meta">'+(REV.includes(c)?"Revenu":"Dépense")+(f?" · le "+(f.day||1)+" du mois":"")+'</div></div><input class="bud" inputmode="decimal" data-fx="'+c+'" value="'+money(f?.amount)+'" placeholder="—" aria-label="'+esc(catOf(c)[0])+' chaque mois"></div>'}).join("");
+  const others=d.fixed.filter(f=>!f.auto&&f.from<=cur&&!(f.to&&f.to<=cur));
+  $("fixed").innerHTML=others.length?others.map(f=>opRow({...f,id:"f:"+f.id,fixe:true,date:cur+"-"+pad(Math.min(f.day||1,dim(cur)))})).join(""):'<div class="empty">Aucune autre charge fixe.</div>';
+  $("cats").innerHTML=GROUPS.map(([gn,col,l])=>{
+    const gs=l.reduce((t,[c])=>t+(by[c]||0),0),gb=l.reduce((t,[c])=>t+(d.budgets[c]||0),0);
+    const open=gs||gb?" open":"";
+    return '<details class="grp"'+open+'><summary><span class="ic" style="background:'+col+'">'+esc(gn.charAt(0))+'</span><b>'+esc(gn)+'</b><span class="amt">'+esc(eur(gs))+(gb?' <span class="meta">/ '+esc(eur0(gb))+'</span>':"")+'</span></summary>'+l.map(([c])=>{
+      const b=d.budgets[c]||0,sp=by[c]||0,pct=b?sp/b:0,cl=b&&pct>1?"var(--red)":b&&pct>.85?"#c46a00":col;
+      const msg=b?(sp>b?"Dépassé de "+eur(sp-b):eur(sp)+" · reste "+eur(b-sp)):(sp?eur(sp)+" dépensés":"Rien ce mois-ci");
+      return '<div class="sub"><div class="ct"><div class="info"><b>'+esc(catOf(c)[0])+'</b><div class="meta"'+(b&&sp>b?' style="color:var(--red)"':"")+'>'+esc(msg)+'</div></div><input class="bud" inputmode="decimal" data-b="'+c+'" value="'+money(b)+'" placeholder="limite" aria-label="Limite '+esc(catOf(c)[0])+'"></div>'+(b?'<div class="track"><i style="width:'+Math.min(100,pct*100)+'%;background:'+cl+'"></i></div>':"")+'</div>'}).join("")+'</details>';
   }).join("");
-  const inc=sum(ops,"rev"),fixed=ops.filter(o=>o.fixe&&o.type==="dep").reduce((s,o)=>s+o.amount,0),tb=Object.values(d.budgets).reduce((s,v)=>s+v,0);
-  $("unalloc").textContent=inc?"Revenus "+eur0(inc)+" − charges fixes "+eur0(fixed)+" − budgets "+eur0(tb)+" = "+eur0(inc-fixed-tb)+" non attribués.":"";
-  $("fixed").innerHTML=d.fixed.length?d.fixed.filter(f=>!f.to).map(f=>opRow({...f,id:"f:"+f.id,fixe:true,date:cur+"-"+pad(Math.min(f.day||1,dim(cur)))})).join(""):'<div class="empty">Aucune charge fixe.</div>';
+  const inc=sum(ops,"rev"),fixed=ops.filter(o=>o.fixe&&o.type==="dep").reduce((t,o)=>t+o.amount,0),tb=Object.values(d.budgets).reduce((t,v)=>t+v,0);
+  $("unalloc").textContent=inc?"Revenus "+eur0(inc)+" − charges fixes "+eur0(fixed)+" − limites "+eur0(tb)+" = "+eur0(inc-fixed-tb)+" encore libres.":"";
 }
 function renderBilan(){
   const ms=Array.from({length:6},(_,i)=>shift(cur,i-5)).map(mk=>{const o=monthOps(mk);return {mk,inc:sum(o,"rev"),out:sum(o,"dep")}});
@@ -330,14 +355,14 @@ function renderBilan(){
 }
 
 /* edits */
-function commit(){if(samples){samples=false;S={entries:[],fixed:[],budgets:{}}}}
+function commit(){if(samples){samples=false;S={started:true,entries:[],fixed:[],budgets:{}}}}
 function addOp(o,repeat){
   commit();
   if(repeat){S.fixed.push({id:newId(),type:o.type,amount:o.amount,label:o.label,cat:o.cat,day:parse(o.date).getDate(),from:o.date.slice(0,7)})}
   else S.entries.push({...o,id:newId()});
   save();render();
 }
-function setTy(t){ftype=t;document.querySelectorAll("#ty button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));const c=$("i-c").value;$("i-c").innerHTML=(t==="rev"?REV:DEP).map(k=>'<option value="'+k+'">'+CATS[k][0]+'</option>').join("");if((t==="rev"?REV:DEP).includes(c))$("i-c").value=c}
+function setTy(t){ftype=t;document.querySelectorAll("#ty button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));const c=$("i-c").value;$("i-c").innerHTML=(t==="rev"?RGROUPS:GROUPS).map(([g,,l])=>'<optgroup label="'+g+'">'+l.map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join("")+'</optgroup>').join("");if((t==="rev"?REV:DEP).includes(c))$("i-c").value=c}
 function openDlg(o){
   editing=o&&!samples?o:null;
   $("ftitle").textContent=editing?"Modifier":"Nouvelle opération";
@@ -391,6 +416,15 @@ document.addEventListener("click",e=>{
   const o=monthOps(cur).find(x=>x.id===r.dataset.e)||(r.dataset.e.startsWith("f:")?D().fixed.map(f=>({...f,id:"f:"+f.id,fid:f.id,fixe:true,date:cur+"-"+pad(Math.min(f.day||1,dim(cur)))})).find(x=>x.id===r.dataset.e):null);
   if(o)openDlg(o);
 });
+$("fxlist").addEventListener("change",e=>{
+  const c=e.target.dataset.fx;if(!c)return;const v=e.target.value.trim(),a=v?cents(v):0;
+  if(v&&!(a>0)){toast("Montant non valable",false);return}
+  commit();const f=autoFx(S,c);
+  if(a){if(f){if(f.from===cur)f.amount=a;else{f.to=cur;S.fixed.push({...f,id:newId(),amount:a,from:cur,to:null})}}else S.fixed.push({id:newId(),auto:true,type:REV.includes(c)?"rev":"dep",amount:a,label:CATS[c][0],cat:c,day:1,from:cur})}
+  else if(f){if(f.from>=cur)S.fixed=S.fixed.filter(x=>x!==f);else f.to=cur}
+  save();render();toast(a?catOf(c)[0]+" : "+eur(a)+" chaque mois":catOf(c)[0]+" retiré",false);
+});
+document.addEventListener("click",e=>{if(e.target.closest(".clear")){commit();save();render();toast("C'est parti ! Commencez par l'onglet Budgets : vos revenus et charges du mois.",false)}});
 $("cats").addEventListener("change",e=>{
   const c=e.target.dataset.b;if(!c)return;const v=e.target.value.trim(),a=v?cents(v):0;
   if(v&&!(a>=0)){toast("Montant non valable",false);return}
@@ -399,7 +433,7 @@ $("cats").addEventListener("change",e=>{
 $("copy").onclick=async()=>{const t=JSON.stringify(S);$("bk").value=t;try{await navigator.clipboard.writeText(t);toast("Sauvegarde copiée. Collez-la dans Notes.",false)}catch(e){$("bk").select();toast("Sélectionnez le texte et copiez-le",false)}};
 $("restore").onclick=()=>{
   try{const s=JSON.parse($("bk").value);if(!s||!Array.isArray(s.entries)||!Array.isArray(s.fixed))throw 0;
-    const prev=JSON.stringify(S);S={entries:s.entries,fixed:s.fixed,budgets:s.budgets||{}};samples=false;save();render();lastDel=null;
+    const prev=JSON.stringify(S);S={started:true,entries:s.entries,fixed:s.fixed,budgets:s.budgets||{}};samples=false;save();render();lastDel=null;
     toast("Sauvegarde restaurée",false);window._prev=prev}
   catch(e){toast("Ce texte n'est pas une sauvegarde valable",false)}
 };
