@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mon budget</title>
-<meta name="claude:search" content="Une application de budget mensuel à installer sur l'écran d'accueil du téléphone. On note ses dépenses et revenus en tapant ou en disant une phrase comme « courses 45,30 », avec réponse à voix haute, on fixe un budget par catégorie et des charges fixes chaque mois ; l'app dit combien il reste et combien on peut dépenser par jour. Style cahier de comptes vert, barre d'onglets en bas comme une app iPhone. Aussi appelé gestion de budget, suivi des dépenses ou carnet de comptes.">
+<meta name="claude:search" content="Une application de budget mensuel à installer sur l'écran d'accueil du téléphone. On note ses dépenses et revenus, chaque ligne avec son pictogramme ou sa propre image, en tapant ou en disant une phrase comme « courses 45,30 », avec réponse à voix haute, on fixe un budget par catégorie et des charges fixes chaque mois ; l'app dit combien il reste et combien on peut dépenser par jour. Style cahier de comptes vert, barre d'onglets en bas comme une app iPhone. Aussi appelé gestion de budget, suivi des dépenses ou carnet de comptes.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -67,7 +67,13 @@ button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 #hint b{background:var(--chip);color:var(--ink);border-radius:6px;padding:1px 6px;font-weight:600;white-space:nowrap;display:inline-block;margin:1px 0}
 .row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
 .row:first-child{border-top:0}
-.ic{width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;color:#fff;font:600 15px Fredoka,sans-serif}
+.ic{width:38px;height:38px;border-radius:11px;flex:none;display:grid;place-items:center;color:#fff;font:600 15px Fredoka,sans-serif;overflow:hidden}
+.ic svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic{position:relative}
+.ic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
+.ic.big{width:56px;height:56px;border-radius:14px}
+.imgrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.imgrow label.btn{display:inline-flex;align-items:center}
 .info{flex:1}
 .info b{display:block;font-weight:600;overflow-wrap:anywhere}
 .meta{font-size:14px;color:var(--mute)}
@@ -192,6 +198,7 @@ form.dlg{background:var(--bg);border-radius:22px 22px 0 0;padding:20px 20px calc
 </div>
 <div class="f"><label for="i-l">Libellé</label><input id="i-l" maxlength="80" placeholder="Courses au supermarché"></div>
 <div class="f"><label for="i-c">Catégorie</label><select id="i-c"></select></div>
+<div class="f"><span style="font-weight:600;font-size:14px">Image (facultatif)</span><div class="imgrow"><span id="i-prev"></span><label class="btn" for="i-img">Choisir une image</label><input type="file" id="i-img" accept="image/*" hidden><button type="button" class="btn" id="i-noimg">Retirer</button></div><span class="small" style="margin:0">Une photo ou une capture du logo de votre fournisseur, par exemple.</span></div>
 <div class="f"><label for="i-r">Répétition</label><select id="i-r"><option value="0">Une seule fois</option><option value="1">Chaque mois</option><option value="2">Tous les 2 mois</option><option value="3">Tous les 3 mois (trimestre)</option><option value="6">Tous les 6 mois</option><option value="12">Chaque année</option></select></div>
 <div class="dacts"><button class="btn del" id="del" type="button">Supprimer</button><button class="btn" id="cancel" type="button">Annuler</button><button class="btn main" type="submit">Enregistrer</button></div>
 </form></div>
@@ -241,6 +248,22 @@ const EUR0=new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR",maximu
 const eur=c=>EUR.format(c/100),eur0=c=>EUR0.format(Math.round(c/100));
 const cents=s=>{const v=parseFloat(String(s).replace(/\s/g,"").replace(",","."));return isFinite(v)?Math.round(v*100):NaN};
 const catOf=c=>CATS[c]||CATS.autre;
+const ICO={house:"M3 11l9-7 9 7M5 10v10h14V10",bolt:"M13 2L4 14h7l-1 8 9-12h-7z",flame:"M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-3 2-4 3-7 1 2 2 3 3 3 0-2 0-4 0-6z",drop:"M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z",
+ wifi:"M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01",phone:"M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2",tv:"M3 6h18v12H3zM8 21h8M9 2l3 4 3-4",doc:"M6 2h9l5 5v15H6zM14 2v6h6M9 13h7M9 17h7",
+ shield:"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",car:"M5 15l1.5-5a2 2 0 0 1 2-1.5h7a2 2 0 0 1 2 1.5L19 15M3 15h18v4H3zM7 19v2M17 19v2",fuel:"M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 8l3 2v7a1.5 1.5 0 0 0 3 0V8l-3-3",
+ bus:"M5 4h14v13H5zM5 11h14M8 17v3M16 17v3",wrench:"M15 4a4 4 0 0 0 5 5l-10 10a2.1 2.1 0 0 1-3-3L17 6a4 4 0 0 0-2-2z",park:"M5 3h14v18H5zM10 17V8h3a2.5 2.5 0 0 1 0 5h-3",cart:"M3 4h2l2.5 11h11L21 7H6.5M9 20h.01M17 20h.01",
+ fork:"M7 2v8a2 2 0 0 0 4 0V2M9 10v12M17 2c-2 2-2 6 0 8v12",cross:"M9 3h6v6h6v6h-6v6H9v-6H3V9h6z",bag:"M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2",sofa:"M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M3 11h18v6H3zM5 17v3M19 17v3",
+ child:"M12 4.5a2.5 2.5 0 1 0 .01 0M8 21l1-7h6l1 7M7 11l5 2 5-2",send:"M22 2L11 13M22 2l-7 20-4-9-9-4z",gift:"M3 9h18v4H3zM5 13h14v8H5zM12 9v12M12 9c-2-4-6-4-6-1s6 1 6 1c2-4 6-4 6-1s-6 1-6 1",
+ heart:"M12 20s-7-4.5-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.5-7 10-7 10z",ticket:"M3 7h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM13 7v12",plane:"M10 14L3 11l1-2 8 1 5-6a1.5 1.5 0 0 1 2 2l-6 5 1 8-2 1-3-7",
+ piggy:"M5 11a7 6 0 0 1 13-2h2v4l-2 1-1 4h-3v-2H9v2H6l-1-3-2-1v-3zM15 11h.01",card:"M3 6h18v12H3zM3 10h18M7 15h4",bank:"M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18",
+ wallet:"M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H3zM3 7l12-4v4M16 13h2",star:"M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",dots:"M6 12h.01M12 12h.01M18 12h.01"};
+const CICO={loyer:"house",logement:"house",electricite:"bolt",gaz:"flame",eau:"drop",internet:"wifi",telephone:"phone",abonnements:"tv",factures:"doc",assur_auto:"car",assur_hab:"shield",assur_sante:"shield",assurance:"shield",
+ essence:"fuel",transport:"bus",entretien_auto:"wrench",parking:"park",courses:"cart",resto:"fork",sante:"cross",shopping:"bag",maison:"sofa",enfants:"child",envoi:"send",cadeaux:"gift",famille:"heart",
+ loisirs:"ticket",vacances:"plane",epargne:"piggy",credit:"card",impots:"doc",banque:"bank",autre:"dots",salaire:"wallet",prime:"star",aides:"heart",autrerev:"wallet"};
+const GICO={Logement:"house",Factures:"doc",Assurances:"shield",Transport:"car","Vie quotidienne":"cart",Famille:"heart",Loisirs:"ticket",Finances:"bank",Autre:"dots"};
+const svgI=n=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(ICO[n]||ICO.dots)+'"/></svg>';
+const okImg=u=>typeof u==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
+const icon=(cat,img,extra)=>'<span class="ic'+(extra||"")+'" style="background:'+catOf(cat)[1]+'">'+(okImg(img)?'<img src="'+img+'" alt="">':svgI(CICO[cat]))+'</span>';
 const FREQ={0:"une seule fois",1:"chaque mois",2:"tous les 2 mois",3:"tous les 3 mois",6:"tous les 6 mois",12:"chaque année"};
 const mdiff=(a,b)=>{const x=parse(a),y=parse(b);return (y.getFullYear()-x.getFullYear())*12+y.getMonth()-x.getMonth()};
 const FKW=[[12,/\s(?:(?:chaque|tous les|toutes les|par)\s+(?:ans?|ann[ée]es?)|annuel(?:le)?|annuellement)(?=\s)/i],[6,/\s(?:tous les 6 mois|semestriel(?:le)?|par semestre)(?=\s)/i],[3,/\s(?:tous les 3 mois|trimestriel(?:le)?|par trimestre|chaque trimestre)(?=\s)/i],[2,/\s(?:tous les 2 mois|tous les deux mois|bimestriel(?:le)?)(?=\s)/i],[1,/\s(?:chaque mois|tous les mois|par mois|mensuel(?:le)?|mensuellement|toujours|r[ée]gulier)(?=\s)/i]];
@@ -313,7 +336,7 @@ function render(){
 }
 function opRow(o){
   const c=catOf(o.cat);
-  return '<div class="row" data-e="'+esc(o.id)+'"><span class="ic" style="background:'+c[1]+'">'+esc(c[0].charAt(0))+'</span><div class="info"><b>'+esc(o.label)+(o.fixe?'<span class="tag">'+FREQ[o.every||1]+'</span>':"")+'</b><div class="meta">'+esc(c[0]+" · "+parse(o.date).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}))+'</div></div><div class="amt'+(o.type==="rev"?" in":"")+'">'+(o.type==="rev"?"+":"−")+esc(eur(o.amount))+'</div></div>';
+  return '<div class="row" data-e="'+esc(o.id)+'">'+icon(o.cat,o.img)+'<div class="info"><b>'+esc(o.label)+(o.fixe?'<span class="tag">'+FREQ[o.every||1]+'</span>':"")+'</b><div class="meta">'+esc(c[0]+" · "+parse(o.date).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}))+'</div></div><div class="amt'+(o.type==="rev"?" in":"")+'">'+(o.type==="rev"?"+":"−")+esc(eur(o.amount))+'</div></div>';
 }
 function renderResume(ops){
   const inc=sum(ops,"rev"),out=sum(ops,"dep"),left=inc-out,n=dim(cur),mk0=mkey(today());
@@ -348,13 +371,13 @@ const autoFx=(d,c)=>d.fixed.find(f=>f.auto&&!f.custom&&f.cat===c&&activeF(f));
 function renderBudgets(ops){
   const d=D(),by={};for(const o of ops)if(o.type==="dep")by[o.cat]=(by[o.cat]||0)+o.amount;
   const money=v=>v?String(v/100).replace(".",","):"";
-  $("fxlist").innerHTML=COMMON.map(c=>{const f=autoFx(d,c);return '<div class="ct cat"><span class="ic" style="background:'+catOf(c)[1]+'">'+esc(catOf(c)[0].charAt(0))+'</span><div class="info"><b>'+esc(catOf(c)[0])+'</b><div class="meta">'+(REV.includes(c)?"Revenu":"Dépense")+(f?" · le "+(f.day||1)+" du mois":"")+'</div></div><input class="bud" inputmode="decimal" data-fx="'+c+'" value="'+money(f?.amount)+'" placeholder="—" aria-label="'+esc(catOf(c)[0])+' chaque mois"></div>'}).join("")+d.fixed.filter(f=>f.custom&&activeF(f)).map(f=>'<div class="ct cat"><span class="ic" style="background:'+catOf(f.cat)[1]+'">'+esc(f.label.charAt(0))+'</span><div class="info"><b>'+esc(f.label)+'</b><div class="meta">'+esc(catOf(f.cat)[0]+" · "+FREQ[f.every||1])+' · <button type="button" class="lnk" data-rm="'+esc(f.id)+'">Retirer</button></div></div><input class="bud" inputmode="decimal" data-fid="'+esc(f.id)+'" value="'+money(f.amount)+'" aria-label="'+esc(f.label)+' chaque mois"></div>').join("");
+  $("fxlist").innerHTML=COMMON.map(c=>{const f=autoFx(d,c);return '<div class="ct cat">'+icon(c,f?.img)+'<div class="info"'+(f?' data-e="f:'+esc(f.id)+'" style="cursor:pointer"':"")+'><b>'+esc(catOf(c)[0])+'</b><div class="meta">'+(REV.includes(c)?"Revenu":"Dépense")+(f?" · le "+(f.day||1)+" du mois":"")+'</div></div><input class="bud" inputmode="decimal" data-fx="'+c+'" value="'+money(f?.amount)+'" placeholder="—" aria-label="'+esc(catOf(c)[0])+' chaque mois"></div>'}).join("")+d.fixed.filter(f=>f.custom&&activeF(f)).map(f=>'<div class="ct cat">'+icon(f.cat,f.img)+'<div class="info" data-e="f:'+esc(f.id)+'" style="cursor:pointer"><b>'+esc(f.label)+'</b><div class="meta">'+esc(catOf(f.cat)[0]+" · "+FREQ[f.every||1])+' · <button type="button" class="lnk" data-rm="'+esc(f.id)+'">Retirer</button></div></div><input class="bud" inputmode="decimal" data-fid="'+esc(f.id)+'" value="'+money(f.amount)+'" aria-label="'+esc(f.label)+' chaque mois"></div>').join("");
   const others=d.fixed.filter(f=>!f.auto&&f.from<=cur&&!(f.to&&f.to<=cur));
   $("fixed").innerHTML=others.length?others.map(f=>opRow({...f,id:"f:"+f.id,fixe:true,date:cur+"-"+pad(Math.min(f.day||1,dim(cur)))})).join(""):'<div class="empty">Aucune autre charge fixe.</div>';
   $("cats").innerHTML=GROUPS.map(([gn,col,l])=>{
     const gs=l.reduce((t,[c])=>t+(by[c]||0),0),gb=l.reduce((t,[c])=>t+(d.budgets[c]||0),0);
     const open=gs||gb?" open":"";
-    return '<details class="grp"'+open+'><summary><span class="ic" style="background:'+col+'">'+esc(gn.charAt(0))+'</span><b>'+esc(gn)+'</b><span class="amt">'+esc(eur(gs))+(gb?' <span class="meta">/ '+esc(eur0(gb))+'</span>':"")+'</span></summary>'+l.map(([c])=>{
+    return '<details class="grp"'+open+'><summary><span class="ic" style="background:'+col+'">'+svgI(GICO[gn])+'</span><b>'+esc(gn)+'</b><span class="amt">'+esc(eur(gs))+(gb?' <span class="meta">/ '+esc(eur0(gb))+'</span>':"")+'</span></summary>'+l.map(([c])=>{
       const b=d.budgets[c]||0,sp=by[c]||0,pct=b?sp/b:0,cl=b&&pct>1?"var(--red)":b&&pct>.85?"#c46a00":col;
       const msg=b?(sp>b?"Dépassé de "+eur(sp-b):eur(sp)+" · reste "+eur(b-sp)):(sp?eur(sp)+" dépensés":"Rien ce mois-ci");
       return '<div class="sub"><div class="ct"><div class="info"><b>'+esc(catOf(c)[0])+'</b><div class="meta"'+(b&&sp>b?' style="color:var(--red)"':"")+'>'+esc(msg)+'</div></div><input class="bud" inputmode="decimal" data-b="'+c+'" value="'+money(b)+'" placeholder="limite" aria-label="Limite '+esc(catOf(c)[0])+'"></div>'+(b?'<div class="track"><i style="width:'+Math.min(100,pct*100)+'%;background:'+cl+'"></i></div>':"")+'</div>'}).join("")+'</details>';
@@ -376,19 +399,33 @@ function renderBilan(){
 function commit(){if(samples){samples=false;S={started:true,entries:[],fixed:[],budgets:{}}}}
 function addOp(o,repeat){
   commit();
-  if(repeat){S.fixed.push({id:newId(),type:o.type,amount:o.amount,label:o.label,cat:o.cat,day:parse(o.date).getDate(),from:o.date.slice(0,7),every:+repeat})}
+  if(repeat){S.fixed.push({id:newId(),img:o.img,type:o.type,amount:o.amount,label:o.label,cat:o.cat,day:parse(o.date).getDate(),from:o.date.slice(0,7),every:+repeat})}
   else S.entries.push({...o,id:newId()});
   save();render();
 }
 function setTy(t){ftype=t;document.querySelectorAll("#ty button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));const c=$("i-c").value;$("i-c").innerHTML=(t==="rev"?RGROUPS:GROUPS).map(([g,,l])=>'<optgroup label="'+g+'">'+l.map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join("")+'</optgroup>').join("");if((t==="rev"?REV:DEP).includes(c))$("i-c").value=c}
+let dlgImg=null;
+const showPrev=()=>{$("i-prev").innerHTML=icon($("i-c").value,dlgImg," big");$("i-noimg").style.display=dlgImg?"":"none"};
+$("i-img").addEventListener("change",async()=>{
+  const file=$("i-img").files[0];if(!file)return;
+  try{const url=URL.createObjectURL(file);const im=new Image();await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;im.src=url});
+    const S2=112,cv=document.createElement("canvas");cv.width=cv.height=S2;const x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,S2,S2);
+    const r=Math.min(S2/im.width,S2/im.height),w=im.width*r,h=im.height*r;x.drawImage(im,(S2-w)/2,(S2-h)/2,w,h);URL.revokeObjectURL(url);
+    dlgImg=cv.toDataURL("image/jpeg",.85);showPrev()}catch(e){toast("Cette image ne peut pas être lue",false)}
+  $("i-img").value="";
+});
+$("i-noimg").onclick=()=>{dlgImg=null;showPrev()};
+$("i-c").addEventListener("change",showPrev);
 function openDlg(o){
   editing=o&&!samples?o:null;
   $("ftitle").textContent=editing?"Modifier":"Nouvelle opération";
   setTy(o?.type||"dep");$("i-c").value=o?.cat||"courses";
+  dlgImg=okImg(o?.img)?o.img:null;
   $("i-a").value=o?String(o.amount/100).replace(".",","):"";$("i-l").value=o?.label||"";
   $("i-d").value=o?.date||(cur===mkey(today())?key(today()):cur+"-01");
   $("i-r").value=o?.fixe?String(o.every||1):"0";$("i-r").disabled=!!editing&&!o.fixe;
   $("del").style.display=editing?"":"none";
+  showPrev();
   $("ov").classList.add("open");if(!o)$("i-a").focus();
 }
 const closeDlg=()=>$("ov").classList.remove("open");
@@ -396,9 +433,9 @@ $("ty").addEventListener("click",e=>{const b=e.target.closest("button");if(b)set
 $("form").addEventListener("submit",e=>{
   e.preventDefault();
   const a=cents($("i-a").value);if(!(a>0)){$("i-a").focus();toast("Indiquez un montant",false);return}
-  const o={type:ftype,amount:a,label:$("i-l").value.trim()||CATS[$("i-c").value][0],cat:$("i-c").value,date:$("i-d").value||key(today())};
+  const o={type:ftype,amount:a,label:$("i-l").value.trim()||CATS[$("i-c").value][0],cat:$("i-c").value,date:$("i-d").value||key(today()),img:dlgImg||undefined};
   if(editing){
-    if(editing.fixe){const f=S.fixed.find(x=>x.id===editing.fid);if(f)Object.assign(f,{type:o.type,amount:o.amount,label:o.label,cat:o.cat,day:parse(o.date).getDate(),every:Math.max(1,+$("i-r").value)})}
+    if(editing.fixe){const f=S.fixed.find(x=>x.id===editing.fid);if(f)Object.assign(f,{img:o.img,type:o.type,amount:o.amount,label:o.label,cat:o.cat,day:parse(o.date).getDate(),every:Math.max(1,+$("i-r").value)})}
     else{const i=S.entries.findIndex(x=>x.id===editing.id);if(i>=0)S.entries[i]={...S.entries[i],...o}}
     save();render();
   }else addOp(o,+$("i-r").value);
@@ -470,7 +507,7 @@ $("next").onclick=()=>{cur=shift(cur,1);render()};
 ["q","ft"].forEach(id=>$(id).addEventListener("input",()=>renderOps(monthOps(cur))));
 document.querySelector(".tabbar").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.v;history.replaceState(null,"","#"+tab);window.scrollTo(0,0);render()});
 document.addEventListener("click",e=>{
-  const r=e.target.closest(".row[data-e]");if(!r)return;
+  if(e.target.closest("input,button.lnk"))return;const r=e.target.closest("[data-e]");if(!r)return;
   const o=monthOps(cur).find(x=>x.id===r.dataset.e)||(r.dataset.e.startsWith("f:")?D().fixed.map(f=>({...f,id:"f:"+f.id,fid:f.id,fixe:true,date:cur+"-"+pad(Math.min(f.day||1,dim(cur)))})).find(x=>x.id===r.dataset.e):null);
   if(o)openDlg(o);
 });
