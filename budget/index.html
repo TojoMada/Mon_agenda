@@ -208,7 +208,7 @@ form.dlg{background:var(--bg);border-radius:22px 22px 0 0;padding:20px 20px calc
 {
 const GROUPS=[
  ["Logement","#0b6b4e",[["loyer","Loyer"],["electricite","Électricité"],["gaz","Gaz, chauffage"],["eau","Eau"],["logement","Autre logement"]]],
- ["Factures","#5a4fcf",[["internet","Internet maison (box)"],["telephone","Forfait portable"],["abonnements","Abonnements (TV, streaming…)"],["factures","Autre facture"]]],
+ ["Factures","#5a4fcf",[["internet","Internet maison (box)"],["telephone","Forfait portable"],["numerique","iCloud, Claude, applis"],["abonnements","Abonnements (TV, streaming…)"],["factures","Autre facture"]]],
  ["Assurances","#33658a",[["assur_auto","Assurance voiture"],["assur_hab","Assurance habitation"],["assur_sante","Assurance santé, mutuelle"],["assurance","Autre assurance"]]],
  ["Transport","#0b7fa6",[["essence","Essence"],["transport","Bus, train, taxi"],["entretien_auto","Entretien voiture"],["parking","Parking, péage"]]],
  ["Vie quotidienne","#c46a00",[["courses","Courses"],["resto","Restaurants, cafés"],["sante","Santé, pharmacie"],["shopping","Vêtements, shopping"],["maison","Maison, bricolage"]]],
@@ -222,7 +222,7 @@ const DEP=GROUPS.flatMap(g=>g[2].map(x=>x[0])),REV=RGROUPS[0][2].map(x=>x[0]);
 const KW=[["prime",/\bprime|heures? sup/],["salaire",/salaire|paie|paye\b|lohn|gehalt|gehalt|arbeitgeber|minijob/],["aides",/\bcaf\b|aide|allocation|kindergeld|bourse|ch[ôo]mage|elterngeld|wohngeld|b[üu]rgergeld|jobcenter|arbeitsamt|bafög|bafoeg/],["autrerev",/rembours|vente|cadeau re[çc]u/],
  ["loyer",/loyer|miete|kaltmiete|warmmiete|vermieter/],["logement",/nebenkosten|hausgeld|m[üu]llgeb|charges locatives/],["electricite",/[ée]lectricit|strom|\bedf\b|montana|e\.?on\b|vattenfall|enbw|stadtwerke|yello|eprimo|lichtblick|naturstrom|rwe\b/],["gaz",/\bgaz\b|chauffage|heizung|fioul|erdgas|fernw[äa]rme/],["eau",/\beau\b|wasser/],
  ["assur_auto",/assurance (de |de la )?(voiture|auto|moto)|kfz|huk|allianz auto/],["assur_hab",/assurance (habitation|maison|logement|appart)|hausrat|haftpflicht|hausratversicherung|wohngeb[äa]ude/],["assur_sante",/mutuelle|assurance sant[ée]|krankenkasse|krankenversicherung|\baok\b|\btk\b|barmer|\bdak\b|ikk/],["assurance",/assurance|versicherung|ergo|axa|allianz|generali|devk|r\+v|zurich|cosmos|signal iduna/],
- ["internet",/internet|\bbox\b|wifi|fibre|dsl|glasfaser|1&1|unitymedia|kabel|pyur|m-net|netcologne/],["telephone",/t[ée]l[ée]phone|portable|forfait|handy|mobile|telekom|vodafone|\bo2\b|congstar|aldi talk|lebara|lyca|fonic|blau\.de/],["abonnements",/netflix|spotify|disney|canal|deezer|amazon prime|abonnement|\btv\b|rundfunk|gez\b|dazn|sky\b|youtube/],["factures",/facture|rechnung/],
+ ["internet",/internet|\bbox\b|wifi|fibre|dsl|glasfaser|1&1|unitymedia|kabel|pyur|m-net|netcologne/],["telephone",/t[ée]l[ée]phone|portable|forfait|handy|mobile|telekom|vodafone|\bo2\b|congstar|aldi talk|lebara|lyca|fonic|blau\.de/],["numerique",/icloud|claude|anthropic|chatgpt|openai|google one|app store|apple one|apple music|microsoft 365|office 365|dropbox|adobe|canva|stockage|cloud/],["abonnements",/netflix|spotify|disney|canal|deezer|amazon prime|abonnement|\btv\b|rundfunk|gez\b|dazn|sky\b|youtube/],["factures",/facture|rechnung/],
  ["essence",/essence|carburant|diesel|tanken|gasoil|aral|shell|esso|\bjet\b|tankstelle|total ?energies|agip/],["parking",/parking|p[ée]age/],["entretien_auto",/garage|r[ée]paration|pneu|vidange|contr[ôo]le technique|t[üu]v|lavage|werkstatt|a\.?t\.?u\b|reifen|inspektion/],["transport",/\bbus\b|train|m[ée]tro|ticket|bahn|\bdb\b|deutschlandticket|bvg|mvv|hvv|vrr|rmv|flixbus|taxi|uber|navigo|tram/],
  ["courses",/courses|supermarch|lidl|aldi|rewe|edeka|carrefour|leclerc|auchan|netto|penny|march[ée]|boulang|[ée]picerie|kaufland|netto|penny|norma|globus|tegut|\bdm\b|rossmann|drogerie|asia ?markt|afro ?shop|b[äa]ckerei|metzger/],["resto",/resto|restaurant|caf[ée]\b|kebab|pizza|mcdo|burger|d[ée]jeuner|d[îi]ner|lieferando|wolt|uber eats|starbucks|d[öo]ner|imbiss|burger king|kfc|subway/],
  ["sante",/pharma|m[ée]decin|docteur|dentiste|apotheke|lunettes|h[ôo]pital|arzt|zahnarzt|optiker|fielmann|physio/],["shopping",/v[êe]tement|chaussure|amazon|zara|h&m|primark|shopping|habits|zalando|\botto\b|ebay|\bkik\b|tk maxx|c&a|deichmann|mediamarkt|saturn|shein|temu/],["maison",/ikea|bricolage|meuble|[ée]lectrom[ée]nager|baumarkt|\bobi\b|bauhaus|hornbach|toom|poco|roller|xxxlutz|m[öo]bel/],
@@ -249,7 +249,7 @@ const eur=c=>EUR.format(c/100),eur0=c=>EUR0.format(Math.round(c/100));
 const cents=s=>{const v=parseFloat(String(s).replace(/\s/g,"").replace(",","."));return isFinite(v)?Math.round(v*100):NaN};
 const catOf=c=>CATS[c]||CATS.autre;
 const ICO={house:"M3 11l9-7 9 7M5 10v10h14V10",bolt:"M13 2L4 14h7l-1 8 9-12h-7z",flame:"M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-3 2-4 3-7 1 2 2 3 3 3 0-2 0-4 0-6z",drop:"M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z",
- wifi:"M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01",phone:"M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2",tv:"M3 6h18v12H3zM8 21h8M9 2l3 4 3-4",doc:"M6 2h9l5 5v15H6zM14 2v6h6M9 13h7M9 17h7",
+ wifi:"M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01",phone:"M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2",tv:"M3 6h18v12H3zM8 21h8M9 2l3 4 3-4",cloud:"M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.75 3.75 0 0 1 17.5 18z",doc:"M6 2h9l5 5v15H6zM14 2v6h6M9 13h7M9 17h7",
  shield:"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",car:"M5 15l1.5-5a2 2 0 0 1 2-1.5h7a2 2 0 0 1 2 1.5L19 15M3 15h18v4H3zM7 19v2M17 19v2",fuel:"M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 8l3 2v7a1.5 1.5 0 0 0 3 0V8l-3-3",
  bus:"M5 4h14v13H5zM5 11h14M8 17v3M16 17v3",wrench:"M15 4a4 4 0 0 0 5 5l-10 10a2.1 2.1 0 0 1-3-3L17 6a4 4 0 0 0-2-2z",park:"M5 3h14v18H5zM10 17V8h3a2.5 2.5 0 0 1 0 5h-3",cart:"M3 4h2l2.5 11h11L21 7H6.5M9 20h.01M17 20h.01",
  fork:"M7 2v8a2 2 0 0 0 4 0V2M9 10v12M17 2c-2 2-2 6 0 8v12",cross:"M9 3h6v6h6v6h-6v6H9v-6H3V9h6z",bag:"M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2",sofa:"M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M3 11h18v6H3zM5 17v3M19 17v3",
@@ -257,7 +257,7 @@ const ICO={house:"M3 11l9-7 9 7M5 10v10h14V10",bolt:"M13 2L4 14h7l-1 8 9-12h-7z"
  heart:"M12 20s-7-4.5-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.5-7 10-7 10z",ticket:"M3 7h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM13 7v12",plane:"M10 14L3 11l1-2 8 1 5-6a1.5 1.5 0 0 1 2 2l-6 5 1 8-2 1-3-7",
  piggy:"M5 11a7 6 0 0 1 13-2h2v4l-2 1-1 4h-3v-2H9v2H6l-1-3-2-1v-3zM15 11h.01",card:"M3 6h18v12H3zM3 10h18M7 15h4",bank:"M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18",
  wallet:"M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H3zM3 7l12-4v4M16 13h2",star:"M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",dots:"M6 12h.01M12 12h.01M18 12h.01"};
-const CICO={loyer:"house",logement:"house",electricite:"bolt",gaz:"flame",eau:"drop",internet:"wifi",telephone:"phone",abonnements:"tv",factures:"doc",assur_auto:"car",assur_hab:"shield",assur_sante:"shield",assurance:"shield",
+const CICO={loyer:"house",logement:"house",electricite:"bolt",gaz:"flame",eau:"drop",internet:"wifi",telephone:"phone",abonnements:"tv",numerique:"cloud",factures:"doc",assur_auto:"car",assur_hab:"shield",assur_sante:"shield",assurance:"shield",
  essence:"fuel",transport:"bus",entretien_auto:"wrench",parking:"park",courses:"cart",resto:"fork",sante:"cross",shopping:"bag",maison:"sofa",enfants:"child",envoi:"send",cadeaux:"gift",famille:"heart",
  loisirs:"ticket",vacances:"plane",epargne:"piggy",credit:"card",impots:"doc",banque:"bank",autre:"dots",salaire:"wallet",prime:"star",aides:"heart",autrerev:"wallet"};
 const GICO={Logement:"house",Factures:"doc",Assurances:"shield",Transport:"car","Vie quotidienne":"cart",Famille:"heart",Loisirs:"ticket",Finances:"bank",Autre:"dots"};
@@ -365,7 +365,7 @@ function renderOps(ops){
   for(const o of l){if(o.date!==last){last=o.date;h+='<div class="day">'+esc(cap(parse(o.date).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})))+'</div>'}h+=opRow(o)}
   $("oplist").innerHTML=h+'<p class="small">Total : +'+esc(eur(sum(l,"rev")))+' / −'+esc(eur(sum(l,"dep")))+'</p>';
 }
-const COMMON=["salaire","aides","loyer","electricite","gaz","eau","internet","telephone","abonnements","assur_auto","assur_hab","assur_sante","credit","envoi","epargne"];
+const COMMON=["salaire","aides","loyer","electricite","gaz","eau","internet","telephone","numerique","abonnements","assur_auto","assur_hab","assur_sante","credit","envoi","epargne"];
 const activeF=f=>f.from<=cur&&!(f.to&&f.to<=cur);
 const autoFx=(d,c)=>d.fixed.find(f=>f.auto&&!f.custom&&f.cat===c&&activeF(f));
 function renderBudgets(ops){
