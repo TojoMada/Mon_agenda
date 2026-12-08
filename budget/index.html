@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mon budget</title>
-<meta name="claude:search" content="Une application de budget mensuel à installer sur l'écran d'accueil du téléphone. On note ses dépenses et revenus en tapant une phrase comme « courses 45,30 », on fixe un budget par catégorie et des charges fixes chaque mois ; l'app dit combien il reste et combien on peut dépenser par jour. Style cahier de comptes vert, barre d'onglets en bas comme une app iPhone. Aussi appelé gestion de budget, suivi des dépenses ou carnet de comptes.">
+<meta name="claude:search" content="Une application de budget mensuel à installer sur l'écran d'accueil du téléphone. On note ses dépenses et revenus en tapant ou en disant une phrase comme « courses 45,30 », avec réponse à voix haute, on fixe un budget par catégorie et des charges fixes chaque mois ; l'app dit combien il reste et combien on peut dépenser par jour. Style cahier de comptes vert, barre d'onglets en bas comme une app iPhone. Aussi appelé gestion de budget, suivi des dépenses ou carnet de comptes.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -59,6 +59,10 @@ button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 .qa{display:flex;gap:8px}
 .qa input{flex:1;min-height:52px;border:1.5px solid var(--line);border-radius:14px;padding:0 16px;background:var(--paper)}
 .qa .btn{min-height:52px}
+.mic{width:52px;height:52px;flex:none;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);color:var(--green);cursor:pointer;display:grid;place-items:center}
+.mic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mic.on{background:#c8283a;border-color:#c8283a;color:#fff}
+@media(prefers-reduced-motion:no-preference){.mic.on{animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 8px #c8283a33}}}
 #hint{font-size:14px;color:var(--mute);margin-top:8px;min-height:21px}
 #hint b{background:var(--chip);color:var(--ink);border-radius:6px;padding:1px 6px;font-weight:600;white-space:nowrap;display:inline-block;margin:1px 0}
 .row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
@@ -89,6 +93,9 @@ details.grp summary b{flex:1}
 details.grp summary::after{content:"›";font-size:22px;color:var(--mute);transition:transform .2s}
 details.grp[open] summary::after{transform:rotate(90deg)}
 .sub{padding:8px 0 8px 46px;border-top:1px dashed var(--line)}
+.addline{display:grid;gap:8px;margin-top:12px;padding:14px;border-radius:14px;background:var(--chip)}
+.addline input,.addline select{min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--paper);width:100%}
+.lnk{border:0;background:none;padding:0;color:var(--red);text-decoration:underline;font-size:14px;cursor:pointer;min-height:24px}
 .tools{display:flex;gap:10px;flex-wrap:wrap}
 .tools input,.tools select{min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--paper)}
 .tools input{flex:2 1 12em}
@@ -140,7 +147,7 @@ form.dlg{background:var(--bg);border-radius:22px 22px 0 0;padding:20px 20px calc
 <section class="view" id="v-resume">
 <div class="hero" id="hero"></div>
 <div class="trio" id="trio"></div>
-<div class="card"><form class="qa" id="qa"><input id="qi" autocomplete="off" enterkeyhint="done" placeholder="Ex. : courses 45,30" aria-label="Ajout rapide : écrivez une phrase"><button class="btn main" type="submit">Ajouter</button></form><div id="hint"></div></div>
+<div class="card"><form class="qa" id="qa"><input id="qi" autocomplete="off" enterkeyhint="done" placeholder="Ex. : courses 45,30" aria-label="Ajout rapide : écrivez une phrase"><button class="mic" id="mic" type="button" aria-label="Parler"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="btn main" type="submit">Ajouter</button></form><div id="hint"></div></div>
 <div class="samp"></div>
 <div class="card"><h2>Où va l'argent</h2><div id="topcats"></div></div>
 <div class="card"><h2>Dernières opérations</h2><div id="last"></div></div>
@@ -153,7 +160,13 @@ form.dlg{background:var(--bg);border-radius:22px 22px 0 0;padding:20px 20px calc
 
 <section class="view" id="v-budgets">
 <div class="samp"></div>
-<div class="card"><h2>Chaque mois</h2><p class="small" style="margin:0 0 6px">Tapez le montant de ce qui revient tous les mois. Laissez vide ce qui ne vous concerne pas.</p><div id="fxlist"></div><h2 style="margin-top:14px;font-size:18px">Autres charges fixes</h2><div id="fixed"></div><p class="small">Pour en ajouter une : bouton + en haut, puis « Répéter chaque mois ».</p></div>
+<div class="card"><h2>Chaque mois</h2><p class="small" style="margin:0 0 6px">Tapez le montant de ce qui revient tous les mois. Laissez vide ce qui ne vous concerne pas.</p><div id="fxlist"></div>
+<div class="addline"><b>Ajouter une ligne</b><p class="small" style="margin:0 0 8px">Par exemple « Électricité compteur 2 » tous les 2 mois, « Assurance voiture » chaque année…</p>
+<input id="nl-name" maxlength="50" placeholder="Nom de la ligne" aria-label="Nom de la ligne">
+<div class="two"><input id="nl-amt" inputmode="decimal" placeholder="Montant €" aria-label="Montant"><select id="nl-cat" aria-label="Catégorie"></select></div>
+<select id="nl-f" aria-label="Fréquence"><option value="1">Chaque mois</option><option value="2">Tous les 2 mois</option><option value="3">Tous les 3 mois (trimestre)</option><option value="6">Tous les 6 mois</option><option value="12">Chaque année</option></select>
+<button class="btn main" id="nl-add" type="button">Ajouter la ligne</button></div>
+<h2 style="margin-top:14px;font-size:18px">Autres charges fixes</h2><div id="fixed"></div><p class="small">Vous pouvez aussi écrire ou dire « électricité 85 tous les 2 mois » ou « assurance 400 par an ».</p></div>
 <div class="card"><h2>Limites par catégorie</h2><p class="small" style="margin:0 0 6px">Ce que vous dépensez, poste par poste. Tapez une limite pour être prévenu quand vous la dépassez.</p><div id="cats"></div><p class="small" id="unalloc"></p></div>
 </section>
 
@@ -179,7 +192,7 @@ form.dlg{background:var(--bg);border-radius:22px 22px 0 0;padding:20px 20px calc
 </div>
 <div class="f"><label for="i-l">Libellé</label><input id="i-l" maxlength="80" placeholder="Courses au supermarché"></div>
 <div class="f"><label for="i-c">Catégorie</label><select id="i-c"></select></div>
-<label class="chkl"><input type="checkbox" id="i-r"> Répéter chaque mois</label>
+<div class="f"><label for="i-r">Répétition</label><select id="i-r"><option value="0">Une seule fois</option><option value="1">Chaque mois</option><option value="2">Tous les 2 mois</option><option value="3">Tous les 3 mois (trimestre)</option><option value="6">Tous les 6 mois</option><option value="12">Chaque année</option></select></div>
 <div class="dacts"><button class="btn del" id="del" type="button">Supprimer</button><button class="btn" id="cancel" type="button">Annuler</button><button class="btn main" type="submit">Enregistrer</button></div>
 </form></div>
 <div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Annuler</button></div>
@@ -228,6 +241,9 @@ const EUR0=new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR",maximu
 const eur=c=>EUR.format(c/100),eur0=c=>EUR0.format(Math.round(c/100));
 const cents=s=>{const v=parseFloat(String(s).replace(/\s/g,"").replace(",","."));return isFinite(v)?Math.round(v*100):NaN};
 const catOf=c=>CATS[c]||CATS.autre;
+const FREQ={0:"une seule fois",1:"chaque mois",2:"tous les 2 mois",3:"tous les 3 mois",6:"tous les 6 mois",12:"chaque année"};
+const mdiff=(a,b)=>{const x=parse(a),y=parse(b);return (y.getFullYear()-x.getFullYear())*12+y.getMonth()-x.getMonth()};
+const FKW=[[12,/\s(?:(?:chaque|tous les|toutes les|par)\s+(?:ans?|ann[ée]es?)|annuel(?:le)?|annuellement)(?=\s)/i],[6,/\s(?:tous les 6 mois|semestriel(?:le)?|par semestre)(?=\s)/i],[3,/\s(?:tous les 3 mois|trimestriel(?:le)?|par trimestre|chaque trimestre)(?=\s)/i],[2,/\s(?:tous les 2 mois|tous les deux mois|bimestriel(?:le)?)(?=\s)/i],[1,/\s(?:chaque mois|tous les mois|par mois|mensuel(?:le)?|mensuellement|toujours|r[ée]gulier)(?=\s)/i]];
 const newId=()=>"o"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 let S={entries:[],fixed:[],budgets:{}},samples=true,cur=mkey(today()),tab="resume",editing=null,ftype="dep",lastDel=null,tmr=null;
@@ -250,7 +266,7 @@ function sampleData(){
 const D=()=>samples?sampleData():S;
 function monthOps(mk){
   const d=D(),n=dim(mk);
-  const fx=d.fixed.filter(f=>f.from<=mk&&(!f.to||f.to>mk)).map(f=>({...f,id:"f:"+f.id,fid:f.id,fixe:true,date:mk+"-"+pad(Math.min(f.day||1,n))}));
+  const fx=d.fixed.filter(f=>f.from<=mk&&(!f.to||f.to>mk)&&mdiff(f.from,mk)%(f.every||1)===0).map(f=>({...f,id:"f:"+f.id,fid:f.id,fixe:true,date:mk+"-"+pad(Math.min(f.day||1,n))}));
   return d.entries.filter(e=>e.date.slice(0,7)===mk).concat(fx).sort((a,b)=>b.date.localeCompare(a.date)||(b.type>a.type?1:-1));
 }
 const sum=(ops,t)=>ops.filter(o=>o.type===t).reduce((s,o)=>s+o.amount,0);
@@ -261,6 +277,7 @@ function parseQ(s){
   const vm=parse(cur),inCur=cur===mkey(d0);
   const take=(re,fn)=>{const m=t.match(re);if(m){fn(m);t=t.replace(m[0]," ")}};
   if(/^\s*\+/.test(s))type="rev";
+  let every=0;for(const [n,re] of FKW){const m=t.match(re);if(m){every=n;t=t.replace(m[0]," ");break}}
   take(/\s(?:hier)(?=\s)/i,()=>{date=new Date(d0);date.setDate(d0.getDate()-1)});
   take(/\s(?:aujourd'?hui|auj)(?=\s)/i,()=>{date=d0});
   take(/\s(?:le\s+)(\d{1,2})(?:er)?(?=\s)/i,m=>{date=new Date(vm.getFullYear(),vm.getMonth(),Math.min(+m[1],dim(cur)))});
@@ -273,13 +290,13 @@ function parseQ(s){
   let label=t.replace(/[+€]/g," ").replace(/\s+/g," ").trim();
   if(!label)label=catOf(cat)[0];
   if(!date)date=inCur?d0:new Date(vm.getFullYear(),vm.getMonth(),1);
-  return {type,amount,cat,label:cap(label),date:key(date)};
+  return {type,amount,cat,label:cap(label),date:key(date),every};
 }
-const HINT="Écrivez simplement : « courses 45,30 », « +1850 salaire », « essence 60 hier », « loyer 650 le 2 ».";
+const HINT="Écrivez, ou touchez le micro et dites : « courses 45 euros », « électricité 85 », « combien il me reste ? ».";
 function hint(){
   const v=$("qi").value.trim();if(!v){$("hint").textContent=HINT;return}
   const p=parseQ(v);
-  $("hint").innerHTML=isNaN(p.amount)?"Ajoutez un montant, par exemple « "+esc(v)+" 20 ».":"Je vais noter : <b>"+(p.type==="rev"?"Revenu":"Dépense")+"</b> <b>"+esc(eur(p.amount))+"</b> <b>"+esc(p.label)+"</b> <b>"+esc(catOf(p.cat)[0])+"</b> <b>"+esc(parse(p.date).toLocaleDateString("fr-FR",{day:"numeric",month:"short"}))+"</b>";
+  $("hint").innerHTML=isNaN(p.amount)?"Ajoutez un montant, par exemple « "+esc(v)+" 20 ».":"Je vais noter : <b>"+(p.type==="rev"?"Revenu":"Dépense")+"</b> <b>"+esc(eur(p.amount))+"</b> <b>"+esc(p.label)+"</b> <b>"+esc(catOf(p.cat)[0])+"</b> <b>"+esc(parse(p.date).toLocaleDateString("fr-FR",{day:"numeric",month:"short"}))+"</b>"+(p.every?" <b>"+FREQ[p.every]+"</b>":"");
 }
 
 /* render */
@@ -296,7 +313,7 @@ function render(){
 }
 function opRow(o){
   const c=catOf(o.cat);
-  return '<div class="row" data-e="'+esc(o.id)+'"><span class="ic" style="background:'+c[1]+'">'+esc(c[0].charAt(0))+'</span><div class="info"><b>'+esc(o.label)+(o.fixe?'<span class="tag">chaque mois</span>':"")+'</b><div class="meta">'+esc(c[0]+" · "+parse(o.date).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}))+'</div></div><div class="amt'+(o.type==="rev"?" in":"")+'">'+(o.type==="rev"?"+":"−")+esc(eur(o.amount))+'</div></div>';
+  return '<div class="row" data-e="'+esc(o.id)+'"><span class="ic" style="background:'+c[1]+'">'+esc(c[0].charAt(0))+'</span><div class="info"><b>'+esc(o.label)+(o.fixe?'<span class="tag">'+FREQ[o.every||1]+'</span>':"")+'</b><div class="meta">'+esc(c[0]+" · "+parse(o.date).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}))+'</div></div><div class="amt'+(o.type==="rev"?" in":"")+'">'+(o.type==="rev"?"+":"−")+esc(eur(o.amount))+'</div></div>';
 }
 function renderResume(ops){
   const inc=sum(ops,"rev"),out=sum(ops,"dep"),left=inc-out,n=dim(cur),mk0=mkey(today());
@@ -326,11 +343,12 @@ function renderOps(ops){
   $("oplist").innerHTML=h+'<p class="small">Total : +'+esc(eur(sum(l,"rev")))+' / −'+esc(eur(sum(l,"dep")))+'</p>';
 }
 const COMMON=["salaire","aides","loyer","electricite","gaz","eau","internet","telephone","abonnements","assur_auto","assur_hab","assur_sante","credit","envoi","epargne"];
-const autoFx=(d,c)=>d.fixed.find(f=>f.auto&&f.cat===c&&!(f.to&&f.to<=cur)&&f.from<=cur);
+const activeF=f=>f.from<=cur&&!(f.to&&f.to<=cur);
+const autoFx=(d,c)=>d.fixed.find(f=>f.auto&&!f.custom&&f.cat===c&&activeF(f));
 function renderBudgets(ops){
   const d=D(),by={};for(const o of ops)if(o.type==="dep")by[o.cat]=(by[o.cat]||0)+o.amount;
   const money=v=>v?String(v/100).replace(".",","):"";
-  $("fxlist").innerHTML=COMMON.map(c=>{const f=autoFx(d,c);return '<div class="ct cat"><span class="ic" style="background:'+catOf(c)[1]+'">'+esc(catOf(c)[0].charAt(0))+'</span><div class="info"><b>'+esc(catOf(c)[0])+'</b><div class="meta">'+(REV.includes(c)?"Revenu":"Dépense")+(f?" · le "+(f.day||1)+" du mois":"")+'</div></div><input class="bud" inputmode="decimal" data-fx="'+c+'" value="'+money(f?.amount)+'" placeholder="—" aria-label="'+esc(catOf(c)[0])+' chaque mois"></div>'}).join("");
+  $("fxlist").innerHTML=COMMON.map(c=>{const f=autoFx(d,c);return '<div class="ct cat"><span class="ic" style="background:'+catOf(c)[1]+'">'+esc(catOf(c)[0].charAt(0))+'</span><div class="info"><b>'+esc(catOf(c)[0])+'</b><div class="meta">'+(REV.includes(c)?"Revenu":"Dépense")+(f?" · le "+(f.day||1)+" du mois":"")+'</div></div><input class="bud" inputmode="decimal" data-fx="'+c+'" value="'+money(f?.amount)+'" placeholder="—" aria-label="'+esc(catOf(c)[0])+' chaque mois"></div>'}).join("")+d.fixed.filter(f=>f.custom&&activeF(f)).map(f=>'<div class="ct cat"><span class="ic" style="background:'+catOf(f.cat)[1]+'">'+esc(f.label.charAt(0))+'</span><div class="info"><b>'+esc(f.label)+'</b><div class="meta">'+esc(catOf(f.cat)[0]+" · "+FREQ[f.every||1])+' · <button type="button" class="lnk" data-rm="'+esc(f.id)+'">Retirer</button></div></div><input class="bud" inputmode="decimal" data-fid="'+esc(f.id)+'" value="'+money(f.amount)+'" aria-label="'+esc(f.label)+' chaque mois"></div>').join("");
   const others=d.fixed.filter(f=>!f.auto&&f.from<=cur&&!(f.to&&f.to<=cur));
   $("fixed").innerHTML=others.length?others.map(f=>opRow({...f,id:"f:"+f.id,fixe:true,date:cur+"-"+pad(Math.min(f.day||1,dim(cur)))})).join(""):'<div class="empty">Aucune autre charge fixe.</div>';
   $("cats").innerHTML=GROUPS.map(([gn,col,l])=>{
@@ -358,7 +376,7 @@ function renderBilan(){
 function commit(){if(samples){samples=false;S={started:true,entries:[],fixed:[],budgets:{}}}}
 function addOp(o,repeat){
   commit();
-  if(repeat){S.fixed.push({id:newId(),type:o.type,amount:o.amount,label:o.label,cat:o.cat,day:parse(o.date).getDate(),from:o.date.slice(0,7)})}
+  if(repeat){S.fixed.push({id:newId(),type:o.type,amount:o.amount,label:o.label,cat:o.cat,day:parse(o.date).getDate(),from:o.date.slice(0,7),every:+repeat})}
   else S.entries.push({...o,id:newId()});
   save();render();
 }
@@ -369,7 +387,7 @@ function openDlg(o){
   setTy(o?.type||"dep");$("i-c").value=o?.cat||"courses";
   $("i-a").value=o?String(o.amount/100).replace(".",","):"";$("i-l").value=o?.label||"";
   $("i-d").value=o?.date||(cur===mkey(today())?key(today()):cur+"-01");
-  $("i-r").checked=!!o?.fixe;$("i-r").disabled=!!editing;
+  $("i-r").value=o?.fixe?String(o.every||1):"0";$("i-r").disabled=!!editing&&!o.fixe;
   $("del").style.display=editing?"":"none";
   $("ov").classList.add("open");if(!o)$("i-a").focus();
 }
@@ -380,10 +398,10 @@ $("form").addEventListener("submit",e=>{
   const a=cents($("i-a").value);if(!(a>0)){$("i-a").focus();toast("Indiquez un montant",false);return}
   const o={type:ftype,amount:a,label:$("i-l").value.trim()||CATS[$("i-c").value][0],cat:$("i-c").value,date:$("i-d").value||key(today())};
   if(editing){
-    if(editing.fixe){const f=S.fixed.find(x=>x.id===editing.fid);if(f)Object.assign(f,{type:o.type,amount:o.amount,label:o.label,cat:o.cat,day:parse(o.date).getDate()})}
+    if(editing.fixe){const f=S.fixed.find(x=>x.id===editing.fid);if(f)Object.assign(f,{type:o.type,amount:o.amount,label:o.label,cat:o.cat,day:parse(o.date).getDate(),every:Math.max(1,+$("i-r").value)})}
     else{const i=S.entries.findIndex(x=>x.id===editing.id);if(i>=0)S.entries[i]={...S.entries[i],...o}}
     save();render();
-  }else addOp(o,$("i-r").checked);
+  }else addOp(o,+$("i-r").value);
   closeDlg();
 });
 $("del").onclick=()=>{
@@ -392,7 +410,7 @@ $("del").onclick=()=>{
   else{lastDel={entry:editing};S.entries=S.entries.filter(x=>x.id!==editing.id);toast("Opération supprimée",true)}
   save();closeDlg();render();
 };
-$("undo").onclick=()=>{if(lastDel?.entry)S.entries.push(lastDel.entry);if(lastDel?.fixed){lastDel.fixed.to=lastDel.prevTo;if(!S.fixed.includes(lastDel.fixed))S.fixed.push(lastDel.fixed)}lastDel=null;save();render();$("toast").classList.remove("open")};
+$("undo").onclick=()=>{if(lastDel?.added)S.entries=S.entries.filter(x=>x.id!==lastDel.added);if(lastDel?.entry)S.entries.push(lastDel.entry);if(lastDel?.fixed){lastDel.fixed.to=lastDel.prevTo;if(!S.fixed.includes(lastDel.fixed))S.fixed.push(lastDel.fixed)}lastDel=null;save();render();$("toast").classList.remove("open")};
 $("cancel").onclick=closeDlg;
 $("ov").addEventListener("click",e=>{if(e.target.id==="ov")closeDlg()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDlg()});
@@ -400,10 +418,50 @@ function toast(m,u){$("tmsg").textContent=m;$("undo").hidden=!u;$("toast").class
 
 /* events */
 $("qi").addEventListener("input",hint);
+/* voice: press the mic, speak, the app writes it down and answers aloud */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,heard="";
+function speak(t){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="fr-FR";u.rate=1;speechSynthesis.speak(u)}catch(e){}}
+const sayEur=c=>{const e=Math.floor(Math.abs(c)/100),ct=Math.abs(c)%100;return (c<0?"moins ":"")+e+(e>1?" euros":" euro")+(ct?" "+ct:"")};
+function norm(t){
+  return " "+t+" "
+   .replace(/(\d+)\s*(?:€|euros?)\s*(?:et\s*)?(\d{1,2})(?=\s|$)/gi,"$1,$2 ")
+   .replace(/(\d+)\s*(?:€|euros?)/gi,"$1 ")
+   .replace(/^\s*(?:plus|j'ai re[çc]u|re[çc]u)\s+/i,"+")
+   .replace(/\s+(?:pour|de|des|du)\s+/gi," ");
+}
+function summary(){
+  const ops=monthOps(cur),inc=sum(ops,"rev"),out=sum(ops,"dep"),left=inc-out,n=dim(cur),mk0=mkey(today());
+  const dl=cur===mk0?n-today().getDate()+1:n;
+  if(!inc&&!out)return "Rien n'est encore noté pour ce mois. Dites par exemple : courses 30 euros.";
+  return "Ce mois-ci, vous avez dépensé "+sayEur(out)+" sur "+sayEur(inc)+" de revenus. Il vous reste "+sayEur(left)+(left>0&&cur>=mk0?", soit environ "+sayEur(Math.round(left/dl/100)*100)+" par jour.":".");
+}
+function handleVoice(t){
+  t=t.trim();if(!t)return;
+  const low=t.toLowerCase();
+  if(!/\d/.test(low)&&/combien|reste|r[ée]sum[ée]|bilan|d[ée]pens[ée]/.test(low)){const m=summary();toast(m,false);speak(m);return}
+  const p=parseQ(norm(t).trim());
+  if(isNaN(p.amount)||p.amount<=0){$("qi").value=t;hint();const m="Je n'ai pas entendu de montant. Dites par exemple : électricité 85 euros.";toast(m,false);speak(m);return}
+  addOp(p,p.every);if(!p.every){const id=S.entries[S.entries.length-1]?.id;lastDel={added:id}}else lastDel=null;
+  $("qi").value="";hint();
+  const m="C'est noté : "+(p.type==="rev"?"revenu de ":"dépense de ")+sayEur(p.amount)+", "+catOf(p.cat)[0]+(p.every?", "+FREQ[p.every]:"")+".";
+  toast(m,!p.every);speak(m);
+}
+$("mic").onclick=()=>{
+  if(rec){rec.stop();return}
+  if(!SR){$("qi").focus();toast("Touchez le micro du clavier pour dicter, puis Ajouter.",false);return}
+  try{
+    rec=new SR();rec.lang="fr-FR";rec.interimResults=true;rec.maxAlternatives=1;heard="";
+    rec.onresult=e=>{heard=Array.from(e.results).map(r=>r[0].transcript).join(" ");$("qi").value=heard;hint()};
+    rec.onerror=e=>{const m=e.error==="not-allowed"||e.error==="service-not-allowed"?"Le micro n'est pas autorisé. Autorisez-le dans les réglages de l'iPhone, ou utilisez le micro du clavier.":e.error==="no-speech"?"Je n'ai rien entendu. Réessayez.":"";if(m)toast(m,false);heard=""};
+    rec.onend=()=>{$("mic").classList.remove("on");rec=null;handleVoice(heard)};
+    rec.start();$("mic").classList.add("on");toast("Je vous écoute… par exemple : courses 45 euros",false);
+  }catch(err){rec=null;$("mic").classList.remove("on");$("qi").focus();toast("Touchez le micro du clavier pour dicter, puis Ajouter.",false)}
+};
 $("qa").addEventListener("submit",e=>{
   e.preventDefault();const v=$("qi").value.trim();if(!v)return;
   const p=parseQ(v);if(isNaN(p.amount)||p.amount<=0){hint();return}
-  addOp(p,false);$("qi").value="";$("qi").blur();hint();
+  addOp(p,p.every);$("qi").value="";$("qi").blur();hint();
   toast((p.type==="rev"?"Revenu":"Dépense")+" ajouté"+(p.type==="rev"?"":"e")+" : "+eur(p.amount),false);
 });
 $("add").onclick=()=>openDlg(null);
@@ -417,6 +475,7 @@ document.addEventListener("click",e=>{
   if(o)openDlg(o);
 });
 $("fxlist").addEventListener("change",e=>{
+  if(e.target.dataset.fid){const v=e.target.value.trim(),a=v?cents(v):0;if(v&&!(a>0)){toast("Montant non valable",false);return}setCustom(e.target.dataset.fid,a);return}
   const c=e.target.dataset.fx;if(!c)return;const v=e.target.value.trim(),a=v?cents(v):0;
   if(v&&!(a>0)){toast("Montant non valable",false);return}
   commit();const f=autoFx(S,c);
@@ -424,6 +483,25 @@ $("fxlist").addEventListener("change",e=>{
   else if(f){if(f.from>=cur)S.fixed=S.fixed.filter(x=>x!==f);else f.to=cur}
   save();render();toast(a?catOf(c)[0]+" : "+eur(a)+" chaque mois":catOf(c)[0]+" retiré",false);
 });
+function setCustom(id,a){
+  commit();const f=S.fixed.find(x=>x.id===id);if(!f)return;
+  if(a){if(f.from===cur)f.amount=a;else{f.to=cur;S.fixed.push({...f,id:newId(),amount:a,from:cur,to:null})}}
+  else{if(f.from>=cur)S.fixed=S.fixed.filter(x=>x!==f);else f.to=cur}
+  save();render();
+}
+$("nl-cat").innerHTML=GROUPS.concat(RGROUPS).map(([g,,l])=>'<optgroup label="'+g+'">'+l.map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join("")+'</optgroup>').join("");
+$("nl-cat").value="autre";
+$("nl-name").addEventListener("input",()=>{const low=$("nl-name").value.toLowerCase();for(const [c,re] of KW)if(re.test(low)){$("nl-cat").value=c;break}});
+$("nl-add").onclick=()=>{
+  const name=$("nl-name").value.trim(),a=cents($("nl-amt").value),c=$("nl-cat").value;
+  if(!name){$("nl-name").focus();toast("Donnez un nom à la ligne",false);return}
+  if(!(a>0)){$("nl-amt").focus();toast("Indiquez le montant par mois",false);return}
+  if(samples&&!S.started){commit()}
+  if(samples)commit();
+  S.fixed.push({id:newId(),auto:true,custom:true,type:REV.includes(c)?"rev":"dep",amount:a,label:cap(name),cat:c,day:1,from:cur,every:+$("nl-f").value});
+  save();$("nl-name").value="";$("nl-amt").value="";$("nl-cat").value="autre";render();toast(cap(name)+" : "+eur(a)+" "+FREQ[+$("nl-f").value],false);$("nl-f").value="1";
+};
+$("fxlist").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(b){setCustom(b.dataset.rm,0);toast("Ligne retirée",false)}});
 document.addEventListener("click",e=>{if(e.target.closest(".clear")){commit();save();render();toast("C'est parti ! Commencez par l'onglet Budgets : vos revenus et charges du mois.",false)}});
 $("cats").addEventListener("change",e=>{
   const c=e.target.dataset.b;if(!c)return;const v=e.target.value.trim(),a=v?cents(v):0;
