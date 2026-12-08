@@ -220,15 +220,15 @@ const RGROUPS=[["Revenus","#0b6b4e",[["salaire","Salaire"],["prime","Prime, heur
 const CATS={};for(const [g,col,l] of GROUPS.concat(RGROUPS))for(const [k,n] of l)CATS[k]=[n,col,g];
 const DEP=GROUPS.flatMap(g=>g[2].map(x=>x[0])),REV=RGROUPS[0][2].map(x=>x[0]);
 const KW=[["prime",/\bprime|heures? sup/],["salaire",/salaire|paie|paye\b|lohn|gehalt/],["aides",/\bcaf\b|aide|allocation|kindergeld|bourse|ch[ôo]mage/],["autrerev",/rembours|vente|cadeau re[çc]u/],
- ["loyer",/loyer|miete/],["electricite",/[ée]lectricit|strom|\bedf\b/],["gaz",/\bgaz\b|chauffage|heizung|fioul/],["eau",/\beau\b|wasser/],
- ["assur_auto",/assurance (de |de la )?(voiture|auto|moto)|kfz/],["assur_hab",/assurance (habitation|maison|logement|appart)|hausrat/],["assur_sante",/mutuelle|assurance sant[ée]|krankenkasse|krankenversicherung/],["assurance",/assurance|versicherung/],
- ["internet",/internet|\bbox\b|wifi|fibre/],["telephone",/t[ée]l[ée]phone|portable|forfait|handy|mobile/],["abonnements",/netflix|spotify|disney|canal|deezer|amazon prime|abonnement|\btv\b/],["factures",/facture|rechnung/],
- ["essence",/essence|carburant|diesel|tanken|gasoil/],["parking",/parking|p[ée]age/],["entretien_auto",/garage|r[ée]paration|pneu|vidange|contr[ôo]le technique|t[üu]v|lavage/],["transport",/\bbus\b|train|m[ée]tro|ticket|bahn|taxi|uber|navigo|tram/],
+ ["loyer",/loyer|miete/],["electricite",/[ée]lectricit|strom|\bedf\b|montana|e\.?on\b|vattenfall|enbw|stadtwerke|yello|eprimo|lichtblick|naturstrom|rwe\b/],["gaz",/\bgaz\b|chauffage|heizung|fioul|erdgas|fernw[äa]rme/],["eau",/\beau\b|wasser/],
+ ["assur_auto",/assurance (de |de la )?(voiture|auto|moto)|kfz|huk|allianz auto/],["assur_hab",/assurance (habitation|maison|logement|appart)|hausrat/],["assur_sante",/mutuelle|assurance sant[ée]|krankenkasse|krankenversicherung|\baok\b|\btk\b|barmer|\bdak\b|ikk/],["assurance",/assurance|versicherung/],
+ ["internet",/internet|\bbox\b|wifi|fibre|dsl|glasfaser|1&1|unitymedia/],["telephone",/t[ée]l[ée]phone|portable|forfait|handy|mobile|telekom|vodafone|\bo2\b|congstar|aldi talk|lebara|lyca|fonic|blau\.de/],["abonnements",/netflix|spotify|disney|canal|deezer|amazon prime|abonnement|\btv\b|rundfunk|gez\b|dazn|sky\b|youtube/],["factures",/facture|rechnung/],
+ ["essence",/essence|carburant|diesel|tanken|gasoil/],["parking",/parking|p[ée]age/],["entretien_auto",/garage|r[ée]paration|pneu|vidange|contr[ôo]le technique|t[üu]v|lavage/],["transport",/\bbus\b|train|m[ée]tro|ticket|bahn|\bdb\b|deutschlandticket|bvg|mvv|hvv|vrr|rmv|flixbus|taxi|uber|navigo|tram/],
  ["courses",/courses|supermarch|lidl|aldi|rewe|edeka|carrefour|leclerc|auchan|netto|penny|march[ée]|boulang|[ée]picerie/],["resto",/resto|restaurant|caf[ée]\b|kebab|pizza|mcdo|burger|d[ée]jeuner|d[îi]ner/],
  ["sante",/pharma|m[ée]decin|docteur|dentiste|apotheke|lunettes|h[ôo]pital/],["shopping",/v[êe]tement|chaussure|amazon|zara|h&m|primark|shopping|habits/],["maison",/ikea|bricolage|meuble|[ée]lectrom[ée]nager|baumarkt/],
  ["envoi",/envoi|western union|transfert|\bria\b|remitly|mandat|taptap|wave/],["enfants",/enfant|b[ée]b[ée]|[ée]cole|cr[èe]che|kita|cantine|couches/],["cadeaux",/cadeau|anniversaire/],["famille",/famille/],
  ["vacances",/vacances|voyage|h[ôo]tel|avion|billet/],["loisirs",/cin[ée]ma|sortie|sport|salle|fitness|concert|livre|jeu/],
- ["epargne",/[ée]pargne|livret|sparen/],["credit",/cr[ée]dit|pr[êe]t\b|kredit/],["impots",/imp[ôo]t|taxe|steuer|rundfunk/],["banque",/frais bancaires|banque|agios|bankgeb/]];
+ ["epargne",/[ée]pargne|livret|sparen/],["credit",/cr[ée]dit|pr[êe]t\b|kredit/],["impots",/imp[ôo]t|taxe|steuer|finanzamt/],["banque",/frais bancaires|banque|agios|bankgeb/]];
 const MONTHS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 const VT={resume:"Mon budget",ops:"Opérations",budgets:"Budgets",bilan:"Bilan"};
 const LS="mon-budget-v1";
